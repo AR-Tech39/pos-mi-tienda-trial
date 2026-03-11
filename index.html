@@ -1,0 +1,3308 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>AR-Tech POS Pro — TRIAL</title>
+<meta name="theme-color" content="#0ea5e9">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="AR-Tech POS">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
+<style>
+/* ── FUENTES SISTEMA ── */
+@font-face{font-family:'Rajdhani';src:local('Roboto Condensed Bold'),local('RobotoCondensed-Bold'),local('Roboto Bold'),local('Arial Bold');font-weight:700}
+@font-face{font-family:'Rajdhani';src:local('Roboto Condensed'),local('RobotoCondensed-Regular'),local('Roboto'),local('Arial');font-weight:400 600}
+@font-face{font-family:'Nunito';src:local('Roboto'),local('Roboto-Regular'),local('Arial'),local('sans-serif');font-weight:400}
+@font-face{font-family:'Nunito';src:local('Roboto Medium'),local('Roboto-Medium'),local('Arial');font-weight:600 700}
+@font-face{font-family:'Nunito';src:local('Roboto Bold'),local('Roboto-Bold'),local('Arial Bold');font-weight:800}
+@font-face{font-family:'Mono';src:local('Roboto Mono'),local('RobotoMono-Regular'),local('Courier New'),local('monospace');font-weight:400}
+
+/* ── VARIABLES ── */
+:root{
+  --bg:#e8f4fd;--bg-card:#ffffff;--bg-panel:#d4edf9;
+  --accent:#0077b6;--accent2:#023e8a;--accent3:#1b7a3e;
+  --danger:#c0392b;--warn:#d68910;
+  --text:#0d1b2a;--dim:#5a7a8a;--border:#90caf9;
+  --glow:0 0 20px rgba(0,119,182,.2);--r:12px
+}
+body.dark{
+  --bg:#0a0f1e;--bg-card:#111827;--bg-panel:#1a2235;
+  --accent:#38bdf8;--accent2:#0ea5e9;--accent3:#34d399;
+  --danger:#f87171;--warn:#fbbf24;
+  --text:#f0f6ff;--dim:#94a3b8;--border:#1e3a5f;
+  --glow:0 0 20px rgba(56,189,248,.2)
+}
+
+/* ── BASE ── */
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+html,body{height:100%;overflow-x:hidden}
+body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;transition:background .3s,color .3s}
+
+/* ── LOGIN ── */
+#login-screen{position:fixed;inset:0;z-index:9000;background:linear-gradient(135deg,#e8f4fd,#d4edf9,#c8f0d8);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px}
+body.dark #login-screen{background:linear-gradient(135deg,#0a0f1e,#0d1b2a,#0a1f10)}
+#login-screen.hidden{display:none}
+.login-box{width:100%;max-width:380px;background:var(--bg-card);border:1px solid var(--border);border-radius:20px;padding:32px 24px;position:relative;overflow:hidden}
+.login-box::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+.login-logo{text-align:center;margin-bottom:28px}
+.login-logo-icon{width:80px;height:80px;border-radius:20px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:38px;margin:0 auto 12px;box-shadow:var(--glow);overflow:hidden}
+.login-logo-icon img{width:100%;height:100%;object-fit:cover}
+.login-brand{font-family:'Rajdhani',sans-serif;font-weight:700;font-size:26px;color:var(--accent);letter-spacing:2px}
+.login-sub{font-size:11px;color:var(--dim);letter-spacing:3px;text-transform:uppercase;margin-top:2px}
+.login-store{font-size:14px;color:var(--text);margin-top:6px;font-weight:600}
+.login-error{background:rgba(239,68,68,.15);border:1px solid rgba(239,68,68,.4);border-radius:10px;padding:10px 14px;font-size:13px;color:var(--danger);margin-bottom:14px;display:none}
+.login-footer{font-size:10px;color:var(--dim);text-align:center;margin-top:20px;letter-spacing:1px}
+
+/* ── PIN MODAL ── */
+#pin-modal{position:fixed;inset:0;z-index:9500;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;pointer-events:none;transition:opacity .2s;backdrop-filter:blur(10px)}
+#pin-modal.open{opacity:1;pointer-events:all}
+.pin-box{background:var(--bg-card);border:1px solid var(--border);border-radius:20px;padding:28px 24px;width:100%;max-width:320px;text-align:center}
+.pin-title{font-family:'Rajdhani',sans-serif;font-weight:700;font-size:20px;color:var(--accent);margin-bottom:6px}
+.pin-sub{font-size:11px;color:var(--dim);margin-bottom:18px}
+.pin-dots{display:flex;gap:10px;justify-content:center;margin-bottom:20px}
+.pin-dot{width:14px;height:14px;border-radius:50%;border:2px solid var(--border);background:transparent;transition:all .15s}
+.pin-dot.filled{background:var(--accent);border-color:var(--accent)}
+.pin-dot.error{background:var(--danger);border-color:var(--danger)}
+.pin-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pin-key{background:var(--bg-panel);border:1px solid var(--border);border-radius:10px;padding:14px;font-family:'Mono',monospace;font-size:20px;color:var(--text);cursor:pointer;transition:all .12s;-webkit-tap-highlight-color:transparent}
+.pin-key:active{background:rgba(0,119,182,.25);transform:scale(.93)}
+.pin-key.del{font-size:16px}
+.pin-key.cancel{font-size:12px;font-family:'Nunito',sans-serif}
+.pin-error-msg{color:var(--danger);font-size:12px;margin-top:10px;min-height:18px;font-weight:700}
+.pin-attempts{font-size:10px;color:var(--dim);margin-top:4px}
+
+/* ── NAVBAR ── */
+.navbar{position:fixed;top:0;left:0;right:0;z-index:100;background:rgba(232,244,253,.97);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 16px;height:60px}
+body.dark .navbar{background:rgba(10,15,30,.97)}
+.nav-logo{display:flex;align-items:center;gap:10px;cursor:pointer}
+.logo-wrap{width:36px;height:36px;border-radius:8px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-family:'Rajdhani',sans-serif;font-weight:700;font-size:16px;color:#fff;overflow:hidden;border:1px solid rgba(0,212,255,.4);flex-shrink:0}
+.logo-wrap img{width:100%;height:100%;object-fit:cover}
+.nav-title{font-family:'Rajdhani',sans-serif;font-weight:700;font-size:18px;color:var(--accent);letter-spacing:1px}
+.nav-sub{font-size:9px;color:var(--dim);letter-spacing:2px;text-transform:uppercase}
+.nav-right{display:flex;gap:8px;align-items:center}
+.clock{font-family:'Mono',monospace;font-size:11px;color:var(--accent);background:var(--bg-panel);border:1px solid var(--border);border-radius:8px;padding:3px 8px}
+.nav-btn{width:36px;height:36px;border-radius:9px;border:1px solid var(--border);background:var(--bg-panel);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px;transition:all .2s}
+.nav-btn:active{transform:scale(.93)}
+
+/* ── TABS ── */
+.tabs{position:fixed;top:60px;left:0;right:0;z-index:99;background:rgba(232,244,253,.97);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;overflow-x:auto;scrollbar-width:none}
+body.dark .tabs{background:rgba(10,15,30,.97)}
+.tabs::-webkit-scrollbar{display:none}
+.tab-btn{flex-shrink:0;padding:11px 18px;font-family:'Rajdhani',sans-serif;font-weight:600;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--dim);border:none;background:none;cursor:pointer;border-bottom:2px solid transparent;transition:all .2s;white-space:nowrap}
+.tab-btn.active{color:var(--accent);border-bottom-color:var(--accent)}
+
+/* ── MAIN ── */
+.main{margin-top:108px;padding:14px;max-width:1200px;margin-left:auto;margin-right:auto;padding-bottom:80px}
+.page{display:none}
+.page.active{display:block;animation:fadeIn .25s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* ── CARDS ── */
+.card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r);padding:14px;margin-bottom:14px;position:relative;overflow:hidden}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--accent),var(--accent3))}
+.card-title{font-family:'Rajdhani',sans-serif;font-weight:700;font-size:15px;letter-spacing:1px;color:var(--accent);margin-bottom:12px;display:flex;align-items:center;gap:8px}
+
+/* ── GRIDS ── */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.g4{display:grid;grid-template-columns:1fr;gap:7px}
+@media(min-width:420px){.g4{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:768px){.g4{grid-template-columns:repeat(3,1fr)}}
+
+/* ── STAT CARDS ── */
+.stat-card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r);padding:12px;text-align:center}
+.sv{font-family:'Rajdhani',sans-serif;font-weight:700;font-size:20px;color:var(--accent);line-height:1}
+.sl{font-size:9px;color:var(--dim);text-transform:uppercase;letter-spacing:1px;margin-top:3px}
+.si{font-size:24px;margin-bottom:4px}
+
+/* ── BOTONES ── */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:10px 16px;border-radius:9px;border:none;font-family:'Nunito',sans-serif;font-weight:700;font-size:13px;cursor:pointer;transition:all .18s;letter-spacing:.4px;-webkit-tap-highlight-color:transparent}
+.bp{background:linear-gradient(135deg,#0077b6,#023e8a);color:#fff}
+.bs{background:var(--bg-card);color:var(--text);border:1px solid var(--border)}
+body.dark .bs{background:var(--bg-panel)}
+.bsu{background:linear-gradient(135deg,#1b7a3e,#145a2e);color:#fff}
+.bd{background:linear-gradient(135deg,var(--danger),#dc2626);color:#fff}
+.bw{background:linear-gradient(135deg,var(--warn),#d97706);color:#000}
+.btn:active{transform:scale(.96)}
+.fw{width:100%}
+.sm{padding:6px 12px;font-size:11px}
+.lg{padding:13px 22px;font-size:15px}
+
+/* ── INPUTS ── */
+.ig{margin-bottom:12px}
+.il{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:1px;margin-bottom:5px;font-weight:600;display:block}
+.inp{width:100%;background:var(--bg-panel);border:1px solid var(--border);border-radius:9px;padding:10px 13px;color:var(--text);font-family:'Nunito',sans-serif;font-size:14px;outline:none;transition:border-color .2s;-webkit-appearance:none;appearance:none}
+.inp:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,119,182,.08)}
+.inp::placeholder{color:var(--dim)}
+select.inp option{background:var(--bg-panel);color:var(--text)}
+body.dark .inp{background:var(--bg-panel);color:var(--text);border-color:var(--border)}
+.irow{display:flex;gap:10px}
+.irow .ig{flex:1}
+
+/* ── ESCÁNER ── */
+#scan-video-wrap{position:relative;border-radius:var(--r);overflow:hidden;background:#000;width:100%;aspect-ratio:4/3;max-height:260px}
+#scan-video{width:100%;height:100%;object-fit:cover;display:block}
+#scan-canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none}
+.scan-line{position:absolute;left:5%;right:5%;height:2px;background:linear-gradient(90deg,transparent,var(--accent),var(--danger),var(--accent),transparent);animation:scl 1.5s linear infinite;box-shadow:0 0 8px var(--accent);pointer-events:none;z-index:2}
+@keyframes scl{0%{top:10%}100%{top:88%}}
+.sc-corners{position:absolute;inset:0;pointer-events:none;z-index:2}
+.sc-corners::before,.sc-corners::after{content:'';position:absolute;width:28px;height:28px;border-color:var(--accent);border-style:solid}
+.sc-corners::before{top:8px;left:8px;border-width:3px 0 0 3px}
+.sc-corners::after{bottom:8px;right:8px;border-width:0 3px 3px 0}
+#scan-status{position:absolute;bottom:8px;left:0;right:0;text-align:center;font-size:11px;color:#fff;background:rgba(0,0,0,.55);padding:4px;z-index:3}
+
+/* ── CARRITO ── */
+.citem{background:var(--bg-panel);border:1px solid var(--border);border-radius:9px;padding:10px;margin-bottom:9px;display:flex;align-items:center;gap:9px;animation:sli .2s ease}
+@keyframes sli{from{transform:translateX(-16px);opacity:0}to{transform:none;opacity:1}}
+.cimg{width:40px;height:40px;border-radius:7px;background:var(--bg);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;overflow:hidden}
+.cimg img{width:100%;height:100%;object-fit:cover}
+.cinfo{flex:1;min-width:0}
+.cname{font-weight:700;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cprice{font-family:'Mono',monospace;font-size:10px;color:var(--accent)}
+.cqty{display:flex;align-items:center;gap:5px;flex-shrink:0}
+.qb{width:24px;height:24px;border-radius:6px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+body.dark .qb{background:var(--bg-panel)}
+.qb:active{background:rgba(0,119,182,.2)}
+.qn{font-family:'Mono',monospace;font-size:12px;min-width:20px;text-align:center}
+.ctot{font-family:'Mono',monospace;font-size:11px;color:var(--accent3);min-width:62px;text-align:right}
+.xbtn{width:24px;height:24px;border-radius:6px;border:1px solid rgba(239,68,68,.3);background:rgba(239,68,68,.1);color:var(--danger);font-size:12px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.xbtn:active{background:var(--danger);color:#fff}
+
+/* ── TOTALES ── */
+.tot-panel{background:linear-gradient(135deg,rgba(0,119,182,.05),rgba(2,62,138,.05));border:1px solid var(--border);border-radius:var(--r);padding:13px}
+.tr{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.04)}
+.tr:last-child{border:none}
+.tl{color:var(--dim);font-size:11px}
+.tv{font-family:'Mono',monospace;font-size:12px}
+.tf{font-family:'Rajdhani',sans-serif;font-weight:700;font-size:22px;color:var(--accent)}
+.tfl{font-family:'Rajdhani',sans-serif;font-weight:700;font-size:15px}
+
+/* ── PRODUCTOS ── */
+.pcard{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r);padding:8px 10px;cursor:pointer;transition:border-color .15s;position:relative;overflow:hidden;-webkit-tap-highlight-color:transparent;display:flex;align-items:center;gap:9px}
+.pcard:active{transform:scale(.97);border-color:var(--accent);background:rgba(0,119,182,.05)}
+.pcard-img{width:52px;height:52px;min-width:52px;border-radius:8px;background:var(--bg-panel);display:flex;align-items:center;justify-content:center;font-size:26px;overflow:hidden;flex-shrink:0}
+.pcard-img img{width:100%;height:100%;object-fit:cover}
+.pcard-body{flex:1;min-width:0}
+.pname{font-weight:700;font-size:12px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:2px}
+.pprice{font-family:'Mono',monospace;font-size:13px;color:var(--accent);font-weight:700}
+.pstock{font-size:9px;color:var(--dim);margin-top:1px}
+.padd{width:28px;height:28px;border-radius:7px;background:linear-gradient(135deg,var(--accent),#0077b6);color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:900;flex-shrink:0}
+.pcard:active .padd{transform:scale(.9)}
+.slow{color:var(--warn)!important}
+.sout{color:var(--danger)!important}
+
+/* ── TABLA INVENTARIO ── */
+.twrap{overflow-x:auto;border-radius:var(--r);border:1px solid var(--border)}
+table{width:100%;border-collapse:collapse;min-width:480px}
+thead{background:var(--bg-panel)}
+th{padding:10px 12px;text-align:left;font-family:'Rajdhani',sans-serif;font-weight:600;font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--dim);border-bottom:1px solid var(--border)}
+td{padding:9px 12px;font-size:12px;border-bottom:1px solid rgba(30,58,95,.4)}
+tr:last-child td{border:none}
+tr:hover td{background:rgba(0,119,182,.02)}
+.abtn{display:flex;gap:5px}
+
+/* ── MODALES ── */
+.mo{position:fixed;inset:0;background:rgba(0,0,0,.75);backdrop-filter:blur(8px);z-index:1000;display:flex;align-items:center;justify-content:center;padding:16px;opacity:0;pointer-events:none;transition:opacity .2s}
+.mo.open{opacity:1;pointer-events:all}
+.md{background:var(--bg-card);border:1px solid var(--border);border-radius:16px;padding:22px;width:100%;max-width:460px;max-height:92vh;overflow-y:auto;transform:scale(.9);transition:transform .2s;scrollbar-width:thin}
+.mo.open .md{transform:scale(1)}
+.mh{font-family:'Rajdhani',sans-serif;font-weight:700;font-size:19px;color:var(--accent);margin-bottom:18px;display:flex;align-items:center;justify-content:space-between}
+.mc{width:30px;height:30px;border-radius:8px;border:1px solid var(--border);background:var(--bg-panel);color:var(--text);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+
+/* ── PAGOS ── */
+.pm{border:2px solid var(--border);border-radius:var(--r);padding:11px;cursor:pointer;transition:border-color .15s;display:flex;align-items:center;gap:10px;margin-bottom:7px}
+.pm.sel{border-color:var(--accent);background:rgba(0,119,182,.07)}
+.pi{font-size:24px}
+.pl{font-weight:700;font-size:13px}
+.numpad{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:10px}
+.nb{background:var(--bg-panel);border:1px solid var(--border);border-radius:9px;padding:11px;font-family:'Mono',monospace;font-size:17px;color:var(--text);cursor:pointer;transition:background .15s;text-align:center}
+.nb:active{background:rgba(0,119,182,.2);color:var(--accent)}
+
+/* ── TICKET ── */
+/* ── TICKET SUPERMERCADO — BLANCO Y NEGRO ── */
+#ticket-pre{font-family:'Courier New','Mono',monospace;font-size:11.5px;line-height:1.65;background:#fff;color:#000;padding:0;border-radius:var(--r);overflow:hidden;max-height:460px;overflow-y:auto;border:1px solid #ddd}
+body.dark #ticket-pre{background:#fff !important;color:#000 !important}
+#ticket-pre *{color:#000 !important;background:transparent !important;border-color:#000 !important}
+#ticket-pre .t-wrap{padding:14px 16px;min-width:220px;background:#fff !important}
+#ticket-pre .t-logo-box{text-align:center;padding:8px 0 6px;border-bottom:2px solid #000;margin-bottom:8px}
+#ticket-pre .t-logo-img{max-width:110px;max-height:65px;object-fit:contain;display:block;margin:0 auto 6px;filter:grayscale(100%) contrast(1.2)}
+#ticket-pre .t-logo-ascii{font-size:28px;display:block;text-align:center;letter-spacing:4px;font-weight:900}
+#ticket-pre .t-store{font-size:14px;font-weight:900;text-align:center;letter-spacing:1.5px;text-transform:uppercase}
+#ticket-pre .t-info{font-size:10px;text-align:center;line-height:1.6}
+#ticket-pre .t-divider{border:none;border-top:1px dashed #000;margin:6px 0}
+#ticket-pre .t-num{font-size:10px;text-align:right}
+#ticket-pre .t-date{font-size:10px;margin-bottom:3px}
+#ticket-pre .t-cust{font-size:10px;margin-bottom:2px}
+#ticket-pre .t-items-header{display:flex;justify-content:space-between;font-size:9px;font-weight:900;text-transform:uppercase;letter-spacing:.5px;padding:3px 0;border-top:1px solid #000;border-bottom:1px solid #000;margin-bottom:2px}
+#ticket-pre .t-item{display:flex;justify-content:space-between;align-items:baseline;font-size:11px;padding:3px 0;border-bottom:1px dotted #000}
+#ticket-pre .t-item:last-child{border-bottom:none}
+#ticket-pre .t-item-name{flex:1;padding-right:8px;line-height:1.3;font-weight:600}
+#ticket-pre .t-item-qty{font-size:9px;min-width:36px;text-align:center}
+#ticket-pre .t-item-price{font-size:9px;min-width:52px;text-align:right}
+#ticket-pre .t-item-total{font-weight:900;min-width:58px;text-align:right}
+#ticket-pre .t-subtotals{margin-top:5px;border-top:1px dashed #000;padding-top:4px}
+#ticket-pre .t-row{display:flex;justify-content:space-between;font-size:11px;padding:2px 0}
+#ticket-pre .t-row-label{}
+#ticket-pre .t-row-val{}
+#ticket-pre .t-total-row{display:flex;justify-content:space-between;align-items:baseline;padding:6px 0 4px;border-top:3px double #000;border-bottom:3px double #000;margin:5px 0}
+#ticket-pre .t-total-label{font-size:14px;font-weight:900;letter-spacing:2px}
+#ticket-pre .t-total-val{font-size:20px;font-weight:900}
+#ticket-pre .t-cash-row{display:flex;justify-content:space-between;font-size:12px;padding:2px 0}
+#ticket-pre .t-change-row{display:flex;justify-content:space-between;font-size:14px;font-weight:900;padding:4px 0;border-bottom:1px dashed #000}
+#ticket-pre .t-footer{text-align:center;margin-top:8px;padding-top:6px;border-top:1px dashed #000}
+#ticket-pre .t-footer-msg{font-size:12px;font-weight:900;margin-bottom:4px;letter-spacing:.5px}
+#ticket-pre .t-footer-thanks{font-size:10px;margin-bottom:5px}
+#ticket-pre .t-barcode{font-size:8px;letter-spacing:2px;margin-top:4px;font-weight:900;display:block}
+#ticket-pre .t-powered{font-size:8px;margin-top:3px;letter-spacing:.5px;opacity:.7}
+#ticket-pre .t-items-count{outline:1px solid #000;font-size:8px;padding:0 4px;font-weight:900}
+
+/* ── HISTORIAL ── */
+.srec{background:var(--bg-panel);border:1px solid var(--border);border-radius:9px;padding:12px;margin-bottom:9px;cursor:pointer}
+.srec:active{border-color:var(--accent)}
+.srh{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.sid{font-family:'Mono',monospace;font-size:10px;color:var(--dim)}
+.sam{font-family:'Rajdhani',sans-serif;font-weight:700;font-size:16px;color:var(--accent3)}
+.badge{display:inline-flex;align-items:center;padding:1px 7px;border-radius:20px;font-size:9px;font-weight:700;letter-spacing:.5px}
+.bg{background:rgba(16,185,129,.15);color:var(--accent3);border:1px solid rgba(16,185,129,.3)}
+.by{background:rgba(245,158,11,.15);color:var(--warn);border:1px solid rgba(245,158,11,.3)}
+.br{background:rgba(239,68,68,.15);color:var(--danger);border:1px solid rgba(239,68,68,.3)}
+
+/* ── CATEGORIAS ── */
+.cats{display:flex;gap:7px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none;margin-bottom:11px}
+.cats::-webkit-scrollbar{display:none}
+.cpill{flex-shrink:0;padding:5px 11px;border-radius:20px;border:1px solid var(--border);background:var(--bg-panel);font-size:10px;font-weight:700;cursor:pointer;color:var(--dim);transition:all .15s}
+.cpill.active{background:var(--accent);border-color:var(--accent);color:#fff}
+
+/* ── BÚSQUEDA ── */
+.swrap{position:relative}
+.swrap .inp{padding-left:38px}
+.sicon{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--dim);font-size:14px;pointer-events:none}
+
+/* ── CHART ── */
+.chart{display:flex;align-items:flex-end;gap:4px;height:56px}
+.bar{flex:1;border-radius:3px 3px 0 0;background:linear-gradient(180deg,var(--accent),rgba(0,119,182,.3));min-height:3px;transition:height .5s ease}
+.clabels{display:flex;gap:4px;margin-top:3px}
+.clabels div{flex:1;text-align:center;font-size:8px;color:var(--dim)}
+
+/* ── LOGO UPLOAD ── */
+.lubox{width:82px;height:82px;border-radius:12px;border:2px dashed var(--border);background:var(--bg-panel);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;overflow:hidden;flex-shrink:0}
+.lubox img{width:100%;height:100%;object-fit:cover}
+
+/* ── SETTINGS ITEMS ── */
+.seti{background:var(--bg-panel);border:1px solid var(--border);border-radius:9px;padding:11px;margin-bottom:9px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.setil{font-weight:700;font-size:12px}
+.setid{font-size:10px;color:var(--dim);margin-top:2px}
+.btd{width:7px;height:7px;border-radius:50%;background:var(--dim);display:inline-block;margin-right:4px}
+.btd.on{background:var(--accent3);box-shadow:0 0 5px var(--accent3);animation:pulse 2s infinite}
+.btd.connecting{background:#f59e0b;box-shadow:0 0 5px #f59e0b;animation:pulse 0.6s infinite}
+/* BT picker lista */
+.bt-device-row{display:flex;align-items:center;gap:10px;padding:11px 12px;background:var(--bg-panel);border:1px solid var(--border);border-radius:10px;cursor:pointer;margin-bottom:7px;transition:background .15s}
+.bt-device-row:active,.bt-device-row:hover{background:var(--bg-hover,rgba(255,255,255,.06))}
+.bt-device-row.bt-saved{border-color:var(--accent3);background:rgba(27,122,62,.08)}
+.bt-device-row.bt-connected{border-color:var(--accent3);background:rgba(27,122,62,.15);pointer-events:none}
+.bt-device-row.bt-connecting{opacity:.6;pointer-events:none}
+.bt-device-icon{font-size:22px;min-width:28px;text-align:center}
+.bt-device-info{flex:1;min-width:0}
+.bt-device-name{font-size:13px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bt-spinner{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.2);border-top-color:#f59e0b;border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-right:6px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.bt-device-addr{font-size:10px;color:var(--dim);margin-top:1px}
+.bt-device-arr{color:var(--dim);font-size:18px}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+/* ── TOAST ── */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(120px);background:var(--bg-card);border:1px solid var(--border);border-radius:11px;padding:10px 18px;font-weight:700;font-size:13px;z-index:9999;transition:transform .28s cubic-bezier(.34,1.56,.64,1);box-shadow:0 8px 32px rgba(0,0,0,.5);display:flex;align-items:center;gap:8px;white-space:nowrap;max-width:90vw}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.toast.ok{border-color:var(--accent3);color:var(--accent3)}
+.toast.er{border-color:var(--danger);color:var(--danger)}
+.toast.info{border-color:var(--accent);color:var(--accent)}
+
+/* ── MISC ── */
+.div{height:1px;background:var(--border);margin:12px 0}
+.emp{text-align:center;padding:32px 16px;color:var(--dim)}
+.emp .ei{font-size:38px;margin-bottom:8px;opacity:.4}
+.emp p{font-size:12px}
+::-webkit-scrollbar{width:3px;height:3px}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+
+/* ── POS LAYOUT ── */
+.pos-layout{display:flex;flex-direction:column;gap:0}
+@media(min-width:820px){.pos-layout{display:grid;grid-template-columns:1fr 360px;gap:14px;align-items:start}.cart-panel{position:sticky;top:112px;align-self:start}}
+.prods-panel{flex:1}
+.cart-panel{flex-shrink:0}
+@media(max-width:819px){.card{padding:10px}.main{padding:8px;padding-bottom:80px}}
+@media(max-width:819px){#cart-btns-desktop{display:none!important}}
+#pos-grid-wrap{overflow-y:auto;scrollbar-width:thin;padding-right:2px}
+@media(max-width:819px){#pos-grid-wrap{max-height:38vh}}
+
+/* ── FLOAT COBRAR ── */
+#float-cobrar{display:none}
+@media(max-width:819px){#float-cobrar{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:90;background:rgba(232,244,253,.97);border-top:1px solid var(--border);padding:10px 12px;gap:10px;align-items:center;backdrop-filter:blur(12px)}}
+body.dark #float-cobrar{background:rgba(10,15,30,.97)}
+#float-total-label{font-family:'Mono',monospace;font-size:16px;font-weight:700;color:var(--accent);flex:1}
+
+/* ── CIERRE ── */
+#cierre-modal .md{max-width:420px}
+
+/* ── BACKUP OPTIONS ── */
+.backup-opt{border:2px solid var(--border);border-radius:var(--r);padding:12px;cursor:pointer;transition:all .15s;display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.backup-opt:active,.backup-opt.sel{border-color:var(--accent);background:rgba(0,119,182,.07)}
+.backup-icon{font-size:28px;flex-shrink:0;width:40px;text-align:center}
+.backup-label{font-weight:700;font-size:13px}
+.backup-desc{font-size:10px;color:var(--dim);margin-top:2px}
+
+/* ── SEARCH BAR ── */
+.psw{display:flex;gap:8px;margin-bottom:10px;align-items:center}
+.psw .swrap{flex:1}
+
+/* ── FOOTER ── */
+.footer{text-align:center;padding:18px;color:var(--dim);font-size:10px;letter-spacing:2px;text-transform:uppercase;font-family:'Rajdhani',sans-serif}
+.footer span{color:var(--accent);font-weight:700}
+
+@keyframes shake{0%,100%{transform:none}20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+
+/* ── RESPONSIVE DESKTOP ── */
+@media (min-width: 900px) {
+  .pos-layout {
+    display: grid !important;
+    grid-template-columns: 3fr 2fr;
+    gap: 16px;
+    align-items: start;
+  }
+  .cart-panel { position: sticky; top: 115px; }
+  .main { max-width: 1600px !important; }
+}
+@media (min-width: 1600px) {
+  body { font-size: 15px; }
+  .pos-layout { grid-template-columns: 4fr 2fr; }
+  .pcard-img { width: 64px; height: 64px; min-width: 64px; font-size: 32px; }
+  .pname { font-size: 14px; }
+  .pprice { font-size: 15px; }
+  .card-title { font-size: 17px; }
+  .btn { font-size: 14px; }
+  .inp { font-size: 15px; }
+}
+@media (min-width: 2000px) {
+  body { font-size: 16px; }
+  .main { max-width: 2200px !important; }
+  .nav-title { font-size: 22px; }
+  .tf { font-size: 28px; }
+}
+@media (max-width: 768px) {
+  .pos-layout { display: block; }
+  .cart-panel { margin-top: 12px; }
+}
+/* ── USB PRINTER SECTION ── */
+.usb-printer-row { background: var(--bg-panel); border: 1px solid var(--border); border-radius: 9px; padding: 11px; margin-bottom: 9px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.usb-status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--dim); display: inline-block; margin-right: 5px; transition: background 0.3s; }
+.usb-status-dot.on { background: #34d399; box-shadow: 0 0 6px #34d399; }
+/* ── LICENSE OVERLAY ── */
+#license-overlay { position: fixed; inset: 0; z-index: 99999; background: rgba(0,0,0,0.92); backdrop-filter: blur(15px); display: flex; align-items: center; justify-content: center; padding: 20px; }
+.license-box { background: var(--bg-card); border: 2px solid var(--accent); border-radius: 20px; padding: 32px 28px; width: 100%; max-width: 440px; text-align: center; }
+.license-box h2 { font-family: 'Rajdhani', sans-serif; font-size: 24px; font-weight: 700; color: var(--accent); margin-bottom: 8px; }
+.license-box p { font-size: 13px; color: var(--dim); margin-bottom: 16px; line-height: 1.6; }
+.license-emails { background: var(--bg-panel); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 16px; font-size: 12px; color: var(--text); }
+.license-box input { width: 100%; background: var(--bg-panel); border: 1px solid var(--border); border-radius: 9px; padding: 11px 14px; color: var(--text); font-size: 14px; font-family: 'Mono', monospace; text-align: center; letter-spacing: 2px; margin-bottom: 10px; outline: none; }
+.license-box input:focus { border-color: var(--accent); }
+.lic-btns { display: flex; gap: 10px; margin-bottom: 12px; }
+#lic-days-left { font-size: 11px; color: var(--dim); margin-top: 10px; }
+/* ── SCANNER USB INDICATOR ── */
+#usb-scan-indicator { position: fixed; bottom: 70px; left: 50%; transform: translateX(-50%); background: rgba(0,200,100,0.15); border: 1px solid rgba(0,200,100,0.4); border-radius: 20px; padding: 5px 16px; font-size: 11px; color: #34d399; display: none; z-index: 200; letter-spacing: 1px; }
+#usb-scan-indicator.show { display: block; animation: fadeIn 0.2s ease; }
+
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════
+     LOGIN SCREEN
+═══════════════════════════════════════════ -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-logo">
+      <div class="login-logo-icon" id="ll-icon">🏪</div>
+      <div class="login-brand">AR-TECH POS</div>
+      <div class="login-sub">Punto de Venta Pro v4.0</div>
+      <div class="login-store" id="ll-store">Sistema de Ventas</div>
+    </div>
+    <div class="login-error" id="login-err">⚠️ Usuario o contraseña incorrectos</div>
+    <div class="ig">
+      <label class="il">👤 Usuario</label>
+      <input class="inp" id="l-user" placeholder="admin" autocomplete="username" autocapitalize="none">
+    </div>
+    <div class="ig">
+      <label class="il">🔒 Contraseña</label>
+      <div style="position:relative">
+        <input class="inp" id="l-pass" type="password" placeholder="••••••" autocomplete="current-password"
+          onkeydown="if(event.key==='Enter')doLogin()">
+        <span onclick="togglePass()" style="position:absolute;right:13px;top:50%;transform:translateY(-50%);cursor:pointer;font-size:16px;color:var(--dim)" id="eye-btn">👁️</span>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:16px">
+      <input type="checkbox" id="remember-me" style="width:16px;height:16px;accent-color:var(--accent)">
+      <label for="remember-me" style="font-size:12px;color:var(--dim);cursor:pointer">Recordarme en este dispositivo</label>
+    </div>
+    <button class="btn bp fw lg" onclick="doLogin()">🔓 INGRESAR</button>
+    <div class="login-footer">Credenciales por defecto: admin / 1234<br>Puedes cambiarlas en ⚙️ Ajustes</div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     PIN MODAL (Cierre de caja)
+═══════════════════════════════════════════ -->
+<div id="pin-modal">
+  <div class="pin-box">
+    <div class="pin-title">🔐 Confirmar Cierre</div>
+    <div class="pin-sub">Ingresa tu PIN de 4 dígitos para cerrar la caja</div>
+    <div class="pin-dots" id="pin-dots">
+      <div class="pin-dot" id="pd0"></div>
+      <div class="pin-dot" id="pd1"></div>
+      <div class="pin-dot" id="pd2"></div>
+      <div class="pin-dot" id="pd3"></div>
+    </div>
+    <div class="pin-grid">
+      <div class="pin-key" onclick="pinKey('1')">1</div>
+      <div class="pin-key" onclick="pinKey('2')">2</div>
+      <div class="pin-key" onclick="pinKey('3')">3</div>
+      <div class="pin-key" onclick="pinKey('4')">4</div>
+      <div class="pin-key" onclick="pinKey('5')">5</div>
+      <div class="pin-key" onclick="pinKey('6')">6</div>
+      <div class="pin-key" onclick="pinKey('7')">7</div>
+      <div class="pin-key" onclick="pinKey('8')">8</div>
+      <div class="pin-key" onclick="pinKey('9')">9</div>
+      <div class="pin-key cancel" onclick="closePinModal()">✕ Cancel</div>
+      <div class="pin-key" onclick="pinKey('0')">0</div>
+      <div class="pin-key del" onclick="pinDel()">⌫</div>
+    </div>
+    <div class="pin-error-msg" id="pin-error"></div>
+    <div class="pin-attempts" id="pin-attempts"></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     BACKUP LOCATION MODAL
+═══════════════════════════════════════════ -->
+<div class="mo" id="backup-modal">
+  <div class="md" style="max-width:380px">
+    <div class="mh">💾 Guardar Backup <button class="mc" onclick="closeModal('backup-modal')">✕</button></div>
+    <div style="font-size:12px;color:var(--dim);margin-bottom:14px">Elige dónde guardar el respaldo:</div>
+    <div class="backup-opt" onclick="backupLocal()">
+      <div class="backup-icon">📁</div>
+      <div>
+        <div class="backup-label">Descargas del dispositivo</div>
+        <div class="backup-desc">Guarda en la carpeta Downloads</div>
+      </div>
+    </div>
+    <div class="backup-opt" onclick="backupPickLocation()">
+      <div class="backup-icon">📂</div>
+      <div>
+        <div class="backup-label">Elegir ubicación</div>
+        <div class="backup-desc">Selecciona la carpeta manualmente</div>
+      </div>
+    </div>
+    <div class="backup-opt" onclick="backupShare()">
+      <div class="backup-icon">💬</div>
+      <div>
+        <div class="backup-label">Enviar por WhatsApp</div>
+        <div class="backup-desc">Adjunta el archivo directamente</div>
+      </div>
+    </div>
+    <div class="backup-opt" onclick="backupShareAny()">
+      <div class="backup-icon">📤</div>
+      <div>
+        <div class="backup-label">Compartir archivo</div>
+        <div class="backup-desc">Elige la app para enviar</div>
+      </div>
+    </div>
+    <div id="backup-after-close" style="display:none;margin-top:10px;background:rgba(27,122,62,.1);border:1px solid rgba(27,122,62,.3);border-radius:9px;padding:9px;font-size:11px;color:var(--accent3);text-align:center">
+      ✅ Backup guardado. Cerrando sesión...
+    </div>
+    <button class="btn bs fw sm" onclick="closeModal('backup-modal')" style="margin-top:10px">Omitir y cerrar sesión</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     EXPORT MODAL (Excel / JSON)
+═══════════════════════════════════════════ -->
+<div class="mo" id="export-modal">
+  <div class="md" style="max-width:380px">
+    <div class="mh">📦 Exportar Ventas <button class="mc" onclick="closeModal('export-modal')">✕</button></div>
+    <div style="font-size:12px;color:var(--dim);margin-bottom:14px">Selecciona el formato de exportación:</div>
+    <div class="backup-opt" onclick="exportExcel()">
+      <div class="backup-icon">📊</div>
+      <div>
+        <div class="backup-label">Excel (.xlsx)</div>
+        <div class="backup-desc">Abre con Excel, Sheets, LibreOffice</div>
+      </div>
+    </div>
+    <div class="backup-opt" onclick="exportJSON()">
+      <div class="backup-icon">{ }</div>
+      <div>
+        <div class="backup-label">JSON (.json)</div>
+        <div class="backup-desc">Backup completo de datos</div>
+      </div>
+    </div>
+    <div class="backup-opt" onclick="exportCSV()">
+      <div class="backup-icon">📋</div>
+      <div>
+        <div class="backup-label">CSV (.csv)</div>
+        <div class="backup-desc">Compatible con cualquier hoja de cálculo</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     APP NAV + TABS
+═══════════════════════════════════════════ -->
+<nav class="navbar" id="app-nav" style="display:none">
+  <div class="nav-logo" onclick="switchTab('settings-page')">
+    <div class="logo-wrap" id="nav-logo">P</div>
+    <div>
+      <div class="nav-title" id="nav-name">MI TIENDA</div>
+      <div class="nav-sub">POS PRO · AR-TECH</div>
+    </div>
+  </div>
+  <div class="nav-right">
+    <div class="clock" id="clock">00:00:00</div>
+    <div class="nav-btn" id="user-nav-btn" title="Perfil" onclick="switchTab('settings-page')" style="font-size:13px;font-weight:800;color:var(--accent)">USR</div>
+    <div class="nav-btn" id="dark-btn" onclick="toggleDark()" title="Modo oscuro">🌙</div>
+    <div class="nav-btn" onclick="doLogout()" title="Cerrar caja">🚪</div>
+  </div>
+</nav>
+
+<div class="tabs" id="app-tabs" style="display:none">
+  <button class="tab-btn active" onclick="switchTab('pos')">🛒 POS</button>
+  <button class="tab-btn" onclick="switchTab('inventory')">📦 Inventario</button>
+  <button class="tab-btn" onclick="switchTab('history')">📋 Historial</button>
+  <button class="tab-btn" onclick="switchTab('reports')">📊 Reportes</button>
+  <button class="tab-btn" onclick="switchTab('settings-page')">⚙️ Ajustes</button>
+</div>
+
+<!-- ══════════════════════════════════════════
+     MAIN CONTENT
+═══════════════════════════════════════════ -->
+<div class="main" id="app-main" style="display:none">
+
+  <!-- ── POS ── -->
+  <div class="page active" id="page-pos">
+    <div class="pos-layout">
+      <div class="prods-panel">
+        <div class="card">
+          <div class="psw">
+            <div class="swrap" style="flex:1">
+              <span class="sicon">🔍</span>
+              <input class="inp" id="pos-search" placeholder="Buscar producto o código..." oninput="filterPosProducts()" autocomplete="off" autocorrect="off" spellcheck="false">
+            </div>
+            <button class="btn bp sm" id="usb-scan-btn" title="Lector USB activo" style="flex-shrink:0;white-space:nowrap;padding:8px 10px;cursor:default">🔌 USB</button>
+          </div>
+          <div class="cats" id="pos-cats"></div>
+          <div id="pos-grid-wrap"><div class="g4" id="pos-grid"></div></div>
+        </div>
+      </div>
+      <div class="cart-panel">
+        <div class="card" id="cart-card">
+          <div class="card-title">🛒 Carrito <span style="margin-left:auto;font-size:10px;color:var(--dim)" id="cart-count">0 items</span></div>
+          <div id="cart-items">
+            <div class="emp" style="padding:16px"><div class="ei" style="font-size:28px;margin-bottom:4px">🛒</div><p>Carrito vacío</p></div>
+          </div>
+          <div class="div"></div>
+          <div class="tot-panel">
+            <div class="tr"><span class="tl">Subtotal</span><span class="tv" id="t-sub">RD$ 0.00</span></div>
+            <div class="tr">
+              <span class="tl">Descuento</span>
+              <div style="display:flex;align-items:center;gap:5px">
+                <input type="number" class="inp" style="width:46px;padding:3px 6px;font-size:11px;text-align:center" id="disc-inp" value="0" min="0" max="100" onchange="calcTotals()">
+                <span style="font-size:10px;color:var(--dim)">%</span>
+                <span class="tv" id="t-disc" style="color:var(--danger)">-RD$0.00</span>
+              </div>
+            </div>
+            <div class="tr"><span class="tl" id="tax-lbl">ITBIS(18%)</span><span class="tv" id="t-tax">RD$ 0.00</span></div>
+            <div class="tr" style="padding-top:7px"><span class="tfl">TOTAL</span><span class="tf" id="t-total">RD$ 0.00</span></div>
+          </div>
+          <div style="margin-top:10px;display:flex;flex-direction:column;gap:7px" id="cart-btns-desktop">
+            <button class="btn bsu fw lg" onclick="openPaymentModal()">💳 COBRAR</button>
+            <div class="g2">
+              <button class="btn bs sm" onclick="clearCart()">🗑️ Limpiar</button>
+              <button class="btn bs sm" onclick="openHoldModal()">⏸ Suspender</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── INVENTARIO ── -->
+  <div class="page" id="page-inventory">
+    <div class="card">
+      <div class="card-title">📦 Inventario
+        <button class="btn bp sm" onclick="openProductModal()" style="margin-left:auto">+ Agregar</button>
+      </div>
+      <div class="swrap" style="margin-bottom:12px">
+        <span class="sicon">🔍</span>
+        <input class="inp" id="inv-search" placeholder="Buscar producto, código o categoría..." oninput="renderInventory()" autocomplete="off">
+      </div>
+      <div class="twrap">
+        <table><thead><tr><th>Producto</th><th>Código</th><th>Precio</th><th>Stock</th><th>Cat.</th><th>Acciones</th></tr></thead>
+        <tbody id="inv-tbody"></tbody></table>
+      </div>
+      <div id="inv-empty" class="emp" style="display:none"><div class="ei">📦</div><p>Sin productos. ¡Agrega el primero!</p></div>
+    </div>
+  </div>
+
+  <!-- ── HISTORIAL ── -->
+  <div class="page" id="page-history">
+    <div class="g4" style="margin-bottom:14px">
+      <div class="stat-card"><div class="si">🧾</div><div class="sv" id="st-sales">0</div><div class="sl">Ventas Hoy</div></div>
+      <div class="stat-card"><div class="si">💰</div><div class="sv" id="st-total">$0</div><div class="sl">Total Hoy</div></div>
+      <div class="stat-card"><div class="si">📦</div><div class="sv" id="st-items">0</div><div class="sl">Items</div></div>
+      <div class="stat-card"><div class="si">💵</div><div class="sv" id="st-avg">$0</div><div class="sl">Promedio</div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">📋 Historial
+        <div style="margin-left:auto;display:flex;gap:6px">
+          <button class="btn bw sm" onclick="openModal('export-modal')">📦 Exportar</button>
+          <button class="btn bd sm" onclick="clearHistory()">🗑️ Limpiar</button>
+        </div>
+      </div>
+      <div id="hist-list"></div>
+    </div>
+  </div>
+
+  <!-- ── REPORTES ── -->
+  <div class="page" id="page-reports">
+    <div class="g2" style="margin-bottom:14px">
+      <div class="stat-card"><div class="si">📅</div><div class="sv" id="rep-week">$0</div><div class="sl">Semana</div></div>
+      <div class="stat-card"><div class="si">📆</div><div class="sv" id="rep-month">$0</div><div class="sl">Mes</div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">📊 Últimos 7 Días
+        <button class="btn bs sm" onclick="openModal('export-modal')" style="margin-left:auto">📦 Exportar</button>
+      </div>
+      <div class="chart" id="wchart"></div>
+      <div class="clabels" id="clbls"></div>
+    </div>
+    <div class="card"><div class="card-title">🏆 Top Productos</div><div id="top-prods"></div></div>
+    <div class="card"><div class="card-title">💳 Métodos de Pago</div><div id="pay-stats"></div></div>
+  </div>
+
+  <!-- ── AJUSTES ── -->
+  <div class="page" id="page-settings-page">
+    <div class="card">
+      <div class="card-title">🏪 Información de la Tienda</div>
+      <div style="display:flex;gap:14px;align-items:flex-start;margin-bottom:14px">
+        <div class="lubox" onclick="document.getElementById('logo-file').click()" id="logo-box">
+          <img id="s-logo-img" src="" style="display:none">
+          <div id="logo-ph" style="text-align:center"><div style="font-size:24px">🏪</div><div style="font-size:8px;color:var(--dim);margin-top:2px">Logo</div></div>
+        </div>
+        <input type="file" id="logo-file" accept="image/*" style="display:none" onchange="uploadLogo(event)">
+        <div style="flex:1">
+          <div class="ig"><label class="il">Nombre</label><input class="inp" id="s-name" placeholder="Mi Tienda"></div>
+          <div class="ig"><label class="il">Teléfono / WhatsApp</label><input class="inp" id="s-phone" placeholder="809-000-0000"></div>
+        </div>
+      </div>
+      <div class="ig"><label class="il">Dirección</label><input class="inp" id="s-address" placeholder="Calle Principal #123"></div>
+      <div class="ig"><label class="il">RNC / NIF</label><input class="inp" id="s-rnc" placeholder="000-00000-0"></div>
+      <div class="ig"><label class="il">Mensaje Final del Ticket</label><input class="inp" id="s-msg" placeholder="¡Gracias por su compra!"></div>
+      <div class="irow">
+        <div class="ig"><label class="il">Moneda</label>
+          <select class="inp" id="s-curr">
+            <option value="RD$">RD$ Peso Dom.</option>
+            <option value="$">$ USD</option>
+            <option value="€">€ Euro</option>
+            <option value="₡">₡ Colón</option>
+            <option value="Q">Q Quetzal</option>
+            <option value="L">L Lempira</option>
+          </select>
+        </div>
+        <div class="ig"><label class="il">ITBIS/IVA %</label><input class="inp" id="s-tax" type="number" value="0" min="0" max="30"></div>
+      </div>
+      <button class="btn bp fw" onclick="saveSettings()">💾 Guardar</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🔐 Credenciales de Acceso</div>
+      <div class="ig"><label class="il">Usuario</label><input class="inp" id="s-user" placeholder="admin"></div>
+      <div class="ig"><label class="il">Contraseña Nueva</label><input class="inp" id="s-pass" type="password" placeholder="••••••"></div>
+      <div class="ig"><label class="il">Confirmar Contraseña</label><input class="inp" id="s-pass2" type="password" placeholder="••••••"></div>
+      <div class="div"></div>
+      <div class="card-title" style="margin-bottom:8px">🔢 PIN de Cierre de Caja</div>
+      <div style="font-size:11px;color:var(--dim);margin-bottom:10px">PIN de 4 dígitos requerido para cerrar la caja. Por defecto: 1234</div>
+      <div class="ig"><label class="il">PIN Actual</label><input class="inp" id="s-pin-old" type="password" placeholder="••••" maxlength="4" inputmode="numeric"></div>
+      <div class="ig"><label class="il">PIN Nuevo (4 dígitos)</label><input class="inp" id="s-pin" type="password" placeholder="••••" maxlength="4" inputmode="numeric"></div>
+      <div class="ig"><label class="il">Confirmar PIN</label><input class="inp" id="s-pin2" type="password" placeholder="••••" maxlength="4" inputmode="numeric"></div>
+      <div style="display:flex;gap:8px">
+        <button class="btn bp" style="flex:1" onclick="saveCredentials()">🔒 Cambiar Contraseña</button>
+        <button class="btn bw" style="flex:1" onclick="savePIN()">🔢 Cambiar PIN</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🖨️ Impresora Bluetooth</div>
+      <!-- Impresora guardada -->
+      <div class="seti" id="bt-saved-row" style="display:none">
+        <div>
+          <div class="setil">Impresora guardada</div>
+          <div class="setid" id="bt-saved-name">—</div>
+        </div>
+        <button class="btn bd sm" onclick="forgetPrinter()">Olvidar</button>
+      </div>
+      <!-- Estado de conexión -->
+      <div class="seti">
+        <div><div class="setil">Estado</div><div class="setid"><span class="btd" id="bt-dot"></span><span id="bt-txt">No conectada</span></div></div>
+        <button class="btn bp sm" onclick="connectWebBT()" id="bt-btn">🔍 Conectar BT</button>
+      </div>
+      <div class="seti">
+        <div><div class="setil">Ancho de Papel</div><div class="setid">Rollo térmico</div></div>
+        <select class="inp" style="width:auto" id="pw"><option value="32">58mm</option><option value="42">80mm</option></select>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:4px">
+        <button class="btn bs sm fw" onclick="testPrint()">🖨️ Prueba BT</button>
+        <button class="btn bd sm fw" onclick="disconnectBT()" id="bt-disc-btn" style="display:none">⏏️ Desconectar</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🖨️ Impresora Térmica USB</div>
+      <div class="usb-printer-row">
+        <div><div class="setil">Estado</div><div class="setid"><span class="usb-status-dot" id="usb-dot"></span><span id="usb-txt">No conectada</span></div></div>
+        <button class="btn bp sm" onclick="connectUSBPrinter()" id="usb-connect-btn">🔌 Conectar USB</button>
+      </div>
+      <div class="usb-printer-row" id="usb-paper-row" style="display:none">
+        <div><div class="setil">Ancho de Papel</div><div class="setid">Rollo térmico</div></div>
+        <select class="inp" style="width:auto" id="usb-pw"><option value="32">58mm</option><option value="42">80mm</option></select>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:4px">
+        <button class="btn bs sm fw" onclick="testPrintUSB()">🖨️ Prueba USB</button>
+        <button class="btn bd sm fw" onclick="disconnectUSB()" id="usb-disc-btn" style="display:none">⏏️ Desconectar</button>
+      </div>
+      <div style="margin-top:9px;font-size:10px;color:var(--dim);line-height:1.5">
+        💡 Compatible: Epson, XPrinter, POS58, POS80, GOOJPRT, Bixolon<br>
+        💡 Requiere Chrome/Edge en Windows con soporte WebUSB
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">💾 Base de Datos</div>
+      <div style="display:flex;flex-direction:column;gap:9px">
+        <button class="btn bsu fw" onclick="openModal('export-modal')">📦 Exportar Ventas (Excel/JSON/CSV)</button>
+        <button class="btn bp fw" onclick="openBackupModal()">💾 Respaldar Base de Datos</button>
+        <button class="btn bw fw" onclick="document.getElementById('import-f').click()">⬆️ Restaurar / Importar</button>
+        <input type="file" id="import-f" accept=".json" style="display:none" onchange="importDB(event)">
+        <button class="btn bd fw" onclick="resetDB()">⚠️ Reset Total</button>
+      </div>
+    </div>
+
+    <div class="card" style="text-align:center;padding:22px">
+      <div style="font-size:9px;color:var(--dim);letter-spacing:2px">VERSIÓN 4.2 · WINDOWS PWA</div>
+      <div style="font-family:'Rajdhani',sans-serif;font-size:26px;font-weight:700;color:var(--accent);margin-top:6px">AR-Tech POS Pro</div>
+      <div style="font-size:11px;color:var(--dim);margin-top:3px">Tienda de Variedades · Solución Completa</div>
+      <div style="font-size:10px;color:var(--dim);margin-top:8px">🔐 PIN · 📊 Excel · 🔌 USB Scanner · ⚡ Optimizado</div>
+      <button class="btn bp sm" id="install-pwa-btn" onclick="installPWA()" style="margin-top:12px;display:none">📲 Instalar como App</button>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<div class="footer" id="app-footer" style="display:none">Created by <span>AR-Tech</span> · POS Pro v4.0</div>
+
+<!-- ══════════════════════════════════════════
+     FLOAT COBRAR (mobile)
+═══════════════════════════════════════════ -->
+<div id="float-cobrar">
+  <div>
+    <div style="font-size:9px;color:var(--dim);text-transform:uppercase;letter-spacing:1px">Total</div>
+    <div id="float-total-label">RD$ 0.00</div>
+  </div>
+  <button class="btn bs sm" onclick="clearCart()" style="padding:8px 10px">🗑️</button>
+  <button class="btn bs sm" onclick="openHoldModal()" style="padding:8px 10px">⏸</button>
+  <button class="btn bsu" onclick="openPaymentModal()" style="flex:1;font-size:14px;padding:10px">💳 COBRAR</button>
+</div>
+
+<!-- ══════════════════════════════════════════
+     MODALES
+═══════════════════════════════════════════ -->
+
+<!-- SELECTOR IMPRESORA BT -->
+<div class="mo" id="bt-picker-modal">
+  <div class="md" style="max-width:380px">
+    <div class="mh">🖨️ Elegir Impresora BT <button class="mc" onclick="closeModal('bt-picker-modal')">✕</button></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+      <div id="bt-picker-status" style="font-size:12px;color:var(--dim);text-align:left;flex:1">
+        🔍 Buscando dispositivos emparejados…
+      </div>
+      <button class="btn bs sm" onclick="refreshBTList()" id="bt-refresh-btn" style="margin-left:8px;padding:5px 10px;font-size:11px">🔄 Refrescar</button>
+    </div>
+    <div id="bt-picker-list"></div>
+    <div id="bt-connecting-banner" style="display:none;background:rgba(245,158,11,.1);border:1px solid #f59e0b;border-radius:8px;padding:10px;text-align:center;font-size:12px;color:#f59e0b;margin-bottom:10px">
+      <span class="bt-spinner"></span><span id="bt-connecting-name">Conectando…</span>
+    </div>
+    <div style="margin-top:10px;font-size:10px;color:var(--dim);line-height:1.5;text-align:center">
+      💡 Se abrirá el selector de dispositivos Bluetooth del navegador.<br>Asegúrate que la impresora esté encendida y emparejada con Windows.
+    </div>
+    <button class="btn bs fw sm" onclick="closeModal('bt-picker-modal')" style="margin-top:12px">Cancelar</button>
+  </div>
+</div>
+
+<!-- ESCÁNER USB -->
+<div class="mo" id="scanner-modal">
+  <div class="md">
+    <div class="mh">🔌 Escanear Código <button class="mc" onclick="closeModal('scanner-modal')">✕</button></div>
+    <div style="display:none" id="scan-video-wrap"><video id="scan-video" style="display:none"></video><canvas id="scan-canvas" style="display:none"></canvas></div>
+    <div id="scan-photo-wrap" style="display:none;margin-bottom:12px">
+      <div style="background:var(--bg-panel);border:1px solid var(--border);border-radius:var(--r);padding:14px;text-align:center">
+        <div id="scan-photo-preview" style="display:none;margin-bottom:10px">
+          <img id="scan-photo-img" style="max-width:100%;border-radius:8px;max-height:200px;object-fit:contain">
+        </div>
+        <div id="scan-photo-status" style="display:none"></div>
+        <input type="file" id="scan-photo-input" style="display:none">
+      </div>
+    </div>
+    <div id="scan-method-btns" style="display:none"><button id="cam-btn" style="display:none"></button><button id="photo-btn" style="display:none"></button><button id="stop-btn" style="display:none"></button></div>
+    <!-- USB SCANNER UI -->
+    <div style="text-align:center;padding:20px 10px">
+      <div style="font-size:48px;margin-bottom:12px">🔌</div>
+      <div style="font-weight:700;font-size:16px;color:var(--accent);margin-bottom:8px">Lector USB Activo</div>
+      <div style="font-size:12px;color:var(--dim);line-height:1.7;margin-bottom:16px">
+        Conecta tu lector de código de barras USB.<br>
+        Escanea cualquier producto — se detecta automáticamente.<br>
+        Compatible con Honeywell, Zebra, Netum, Symbol y más.
+      </div>
+      <div style="background:var(--bg-panel);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:14px">
+        <div style="font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px">O ingresa el código manualmente:</div>
+        <div style="display:flex;gap:8px">
+          <input class="inp" id="bar-inp" placeholder="Código de barras..." onkeydown="if(event.key==='Enter')searchCode()" autocomplete="off" autofocus>
+          <button class="btn bsu" onclick="searchCode()">✓ OK</button>
+        </div>
+      </div>
+      <div style="font-size:10px;color:var(--dim)">💡 El lector USB funciona como teclado — escanea directamente en el POS</div>
+    </div>
+  </div>
+</div>
+
+<!-- PRODUCTO -->
+<div class="mo" id="product-modal">
+  <div class="md">
+    <div class="mh"><span id="pm-title">➕ Nuevo Producto</span><button class="mc" onclick="closeModal('product-modal')">✕</button></div>
+    <input type="hidden" id="edit-id">
+    <div class="ig"><label class="il">Nombre *</label><input class="inp" id="p-name" placeholder="Coca Cola 355ml"></div>
+    <div class="irow">
+      <div class="ig"><label class="il">Código de Barras</label>
+        <div style="display:flex;gap:5px">
+          <input class="inp" id="p-bc" placeholder="0000000">
+          <button class="btn bs sm" onclick="genBC()">🎲</button>
+        </div>
+      </div>
+      <div class="ig"><label class="il">Categoría</label><input class="inp" id="p-cat" placeholder="Bebidas" list="cat-dl"><datalist id="cat-dl"></datalist></div>
+    </div>
+    <div class="irow">
+      <div class="ig"><label class="il">Precio Venta *</label><input class="inp" id="p-price" type="number" placeholder="0.00" min="0" step="0.01"></div>
+      <div class="ig"><label class="il">Precio Costo</label><input class="inp" id="p-cost" type="number" placeholder="0.00" min="0" step="0.01"></div>
+    </div>
+    <div class="irow">
+      <div class="ig"><label class="il">Stock</label><input class="inp" id="p-stock" type="number" placeholder="0" min="0"></div>
+      <div class="ig"><label class="il">Stock Mínimo</label><input class="inp" id="p-mstock" type="number" placeholder="5" min="0"></div>
+    </div>
+    <div class="irow">
+      <div class="ig"><label class="il">Emoji</label><input class="inp" id="p-emoji" placeholder="📦" maxlength="4"></div>
+      <div class="ig"><label class="il">Imagen</label>
+        <div style="display:flex;gap:5px">
+          <input class="inp" id="p-img" placeholder="URL...">
+          <button class="btn bs sm" onclick="document.getElementById('pimg-f').click()">📁</button>
+          <input type="file" id="pimg-f" accept="image/*" style="display:none" onchange="loadPImg(event)">
+        </div>
+      </div>
+    </div>
+    <div class="ig"><label class="il">Notas</label><input class="inp" id="p-notes" placeholder="Descripción..."></div>
+    <div style="display:flex;gap:9px;margin-top:8px">
+      <button class="btn bs" style="flex:1" onclick="closeModal('product-modal')">Cancelar</button>
+      <button class="btn bp" style="flex:1" onclick="saveProduct()">💾 Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- PAGO -->
+<div class="mo" id="payment-modal">
+  <div class="md">
+    <div class="mh">💳 Cobrar <button class="mc" onclick="closeModal('payment-modal')">✕</button></div>
+    <div style="text-align:center;margin-bottom:14px">
+      <div style="font-size:11px;color:var(--dim)">TOTAL</div>
+      <div style="font-family:'Rajdhani',sans-serif;font-size:38px;font-weight:700;color:var(--accent)" id="pay-tot">RD$ 0.00</div>
+    </div>
+    <div class="ig"><label class="il">Cliente</label><input class="inp" id="cust-name" placeholder="Cliente General"></div>
+    <div class="il" style="margin-bottom:7px">Método de Pago</div>
+    <div id="pay-methods">
+      <div class="pm sel" onclick="selPay(this,'cash')"><div class="pi">💵</div><div class="pl">Efectivo</div></div>
+      <div class="pm" onclick="selPay(this,'card')"><div class="pi">💳</div><div class="pl">Tarjeta</div></div>
+      <div class="pm" onclick="selPay(this,'transfer')"><div class="pi">📱</div><div class="pl">Transferencia</div></div>
+      <div class="pm" onclick="selPay(this,'credit')"><div class="pi">📝</div><div class="pl">Crédito/Fiado</div></div>
+    </div>
+    <div id="cash-sec" style="margin-top:11px">
+      <div class="il">Denominaciones rápidas:</div>
+      <div class="numpad" id="numpad"></div>
+      <input class="inp" id="cash-rec" type="number" placeholder="Monto recibido..." style="margin-top:9px" oninput="calcChange()">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:9px;padding:11px;background:var(--bg-panel);border-radius:9px;border:1px solid var(--border)">
+        <span style="color:var(--dim);font-size:12px">Cambio:</span>
+        <span style="font-family:'Mono',monospace;font-size:22px;color:var(--accent3)" id="change-disp">RD$ 0.00</span>
+      </div>
+    </div>
+    <button class="btn bsu fw lg" onclick="processSale()" style="margin-top:13px">✅ CONFIRMAR VENTA</button>
+  </div>
+</div>
+
+<!-- RECIBO -->
+<div class="mo" id="receipt-modal">
+  <div class="md" style="max-width:360px">
+    <div class="mh">🧾 Recibo <button class="mc" onclick="closeModal('receipt-modal')">✕</button></div>
+    <div id="ticket-pre"></div>
+    <div style="display:flex;flex-direction:column;gap:8px;margin-top:13px">
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px">
+        <button class="btn bp fw sm" onclick="printBT()" id="bt-print-btn">🖨️ BT</button>
+        <button class="btn bp fw sm" onclick="printUSBFromReceipt()">🔌 USB</button>
+        <button class="btn bsu fw sm" onclick="shareWA()">💬 WA</button>
+      </div>
+      <div class="g2">
+        <button class="btn bs sm fw" onclick="saveTicketFile()">💾 Guardar</button>
+        <button class="btn bs sm fw" onclick="copyTicket()" id="copy-btn">📋 Copiar</button>
+      </div>
+      <button class="btn bs sm fw" onclick="shareNative()" id="share-native-btn" style="display:none">📤 Compartir</button>
+      <button class="btn bs sm fw" onclick="closeModal('receipt-modal')">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- DETALLE VENTA -->
+<div class="mo" id="sale-modal">
+  <div class="md">
+    <div class="mh">🧾 Detalle <button class="mc" onclick="closeModal('sale-modal')">✕</button></div>
+    <div id="sale-det"></div>
+    <div style="display:flex;gap:8px;margin-top:13px">
+      <button class="btn bp" style="flex:1" onclick="reprintSale()">🖨️ Reimprimir</button>
+      <button class="btn bsu" style="flex:1" onclick="shareSaleWA()">💬 WhatsApp</button>
+    </div>
+    <button class="btn bs sm fw" onclick="closeModal('sale-modal')" style="margin-top:7px">Cerrar</button>
+  </div>
+</div>
+
+<!-- SUSPENDIDAS -->
+<div class="mo" id="hold-modal">
+  <div class="md">
+    <div class="mh">⏸ Suspendidas <button class="mc" onclick="closeModal('hold-modal')">✕</button></div>
+    <div id="hold-list"></div>
+    <button class="btn bp fw" style="margin-top:11px" onclick="holdCart()">⏸ Suspender Actual</button>
+  </div>
+</div>
+
+<!-- CIERRE DE CAJA -->
+<div class="mo" id="cierre-modal">
+  <div class="md" style="max-width:420px">
+    <div class="mh" style="justify-content:center;flex-direction:column;text-align:center;gap:4px">
+      <div style="font-size:32px">🏁</div>
+      <span style="font-size:17px">Resumen de Cierre</span>
+    </div>
+    <div style="text-align:center;margin-bottom:14px">
+      <div style="font-size:11px;color:var(--dim);letter-spacing:1px;text-transform:uppercase" id="cierre-fecha"></div>
+      <div style="font-size:10px;color:var(--dim);margin-top:2px" id="cierre-turno"></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px" id="cierre-stats"></div>
+    <div id="cierre-ganancia-box" style="background:linear-gradient(135deg,rgba(27,122,62,.15),rgba(52,211,153,.1));border:2px solid var(--accent3);border-radius:12px;padding:14px;text-align:center;margin-bottom:12px">
+      <div style="font-size:10px;color:var(--dim);letter-spacing:2px;text-transform:uppercase;margin-bottom:4px">💰 GANANCIA NETA DEL DÍA</div>
+      <div style="font-family:'Rajdhani',sans-serif;font-weight:700;font-size:36px;color:var(--accent3);line-height:1" id="cierre-ganancia-valor">RD$ 0.00</div>
+      <div style="font-size:10px;color:var(--dim);margin-top:4px" id="cierre-ganancia-pct"></div>
+    </div>
+    <div style="background:var(--bg-panel);border:1px solid var(--border);border-radius:10px;padding:11px;margin-bottom:10px">
+      <div style="font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px">💳 Por Método de Pago</div>
+      <div id="cierre-pagos"></div>
+    </div>
+    <div style="background:var(--bg-panel);border:1px solid var(--border);border-radius:10px;padding:11px;margin-bottom:14px">
+      <div style="font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px">🏆 Top Productos Vendidos</div>
+      <div id="cierre-top"></div>
+    </div>
+    <div style="background:rgba(27,122,62,.1);border:1px solid rgba(27,122,62,.3);border-radius:9px;padding:9px;text-align:center;margin-bottom:10px;font-size:11px;color:var(--accent3)">
+      💾 Se pedirá dónde guardar el backup al cerrar
+    </div>
+    <div style="display:flex;gap:8px">
+      <button class="btn bs fw" onclick="closeModal('cierre-modal')">Cancelar</button>
+      <button class="btn bd fw" onclick="iniciarCierre()">🚪 Cerrar y Guardar</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- ══════════════════════════════════════════
+     JAVASCRIPT
+═══════════════════════════════════════════ -->
+<script>
+'use strict';
+
+// ── Utilidad: codifica UTF-8 a Base64 correctamente (reemplaza btoa+unescape deprecated) ──
+function toBase64Utf8(str) {
+  try {
+    // Método moderno — disponible en Android WebView 54+ (API 23+)
+    return btoa(encodeURIComponent(str).replace(/%([0-9A-F]{2})/g,
+      (_, p1) => String.fromCharCode(parseInt(p1, 16))));
+  } catch(e) {
+    // Fallback legacy
+    return toBase64Utf8(str);
+  }
+}
+
+// ══ ESTADO GLOBAL ══
+let db = {
+  products: [], sales: [], heldCarts: [],
+  settings: { name:'MI TIENDA', phone:'', address:'', rnc:'', msg:'Gracias por su compra!', currency:'RD$', tax:0, logo:'' },
+  auth: { user:'admin', pass:'1234', pin:'1234' }
+};
+let cart = [];
+let selPayment = 'cash';
+let scanStream = null;
+let currentSale = null;
+let loggedIn = false;
+
+// Estado del PIN
+let pinBuffer = '';
+let pinAttempts = 0;
+let pinLocked = false;
+let pinOnSuccess = null; // callback al verificar PIN
+
+const LS = 'artech-pos-v4';
+
+// ══ PERSISTENCIA ══
+function saveDB() {
+  try { localStorage.setItem(LS, JSON.stringify(db)); } catch(e) {}
+}
+function loadDB() {
+  try {
+    const d = localStorage.getItem(LS);
+    if (d) { const p = JSON.parse(d); db = { ...db, ...p }; }
+  } catch(e) {}
+  ['products','sales','heldCarts'].forEach(k => { if (!Array.isArray(db[k])) db[k] = []; });
+  if (!db.settings) db.settings = {};
+  if (!db.auth) db.auth = { user:'admin', pass:'1234', pin:'1234' };
+  if (!db.auth.pin) db.auth.pin = '1234'; // PIN por defecto
+}
+
+// ══ SESSION ══
+function checkAutoLogin() {
+  const saved = localStorage.getItem('artech-session');
+  if (saved) {
+    try {
+      const s = JSON.parse(saved);
+      if (s.user === db.auth.user && s.token === btoa(db.auth.user + ':' + db.auth.pass)) {
+        enterApp(s.user); return true;
+      }
+    } catch(e) {}
+    localStorage.removeItem('artech-session');
+  }
+  return false;
+}
+
+// ══ LOGIN ══
+function doLogin() {
+  const u = (document.getElementById('l-user').value || '').trim();
+  const p = (document.getElementById('l-pass').value || '').trim();
+  const err = document.getElementById('login-err');
+  err.style.display = 'none';
+  if (!u || !p) { err.textContent = '⚠️ Completa los campos'; err.style.display = 'block'; return; }
+  if (u === db.auth.user && p === db.auth.pass) {
+    if (document.getElementById('remember-me').checked) {
+      localStorage.setItem('artech-session', JSON.stringify({ user:u, token:btoa(u+':'+p) }));
+    }
+    enterApp(u);
+  } else {
+    err.textContent = '⚠️ Usuario o contraseña incorrectos';
+    err.style.display = 'block';
+    document.getElementById('l-pass').value = '';
+    document.getElementById('l-pass').focus();
+    const box = document.querySelector('.login-box');
+    box.style.animation = 'shake .4s ease';
+    setTimeout(() => box.style.animation = '', 500);
+  }
+}
+
+function enterApp(user) {
+  loggedIn = true;
+  document.getElementById('login-screen').classList.add('hidden');
+  document.getElementById('app-nav').style.display = 'flex';
+  document.getElementById('app-tabs').style.display = 'flex';
+  document.getElementById('app-main').style.display = 'block';
+  document.getElementById('app-footer').style.display = 'block';
+  document.getElementById('user-nav-btn').textContent = user.slice(0,2).toUpperCase();
+  applySettings();
+  renderPosProducts();
+  renderInventory();
+  buildNumpad();
+  loadSettingsForm();
+}
+
+function togglePass() {
+  const f = document.getElementById('l-pass');
+  f.type = f.type === 'password' ? 'text' : 'password';
+  document.getElementById('eye-btn').textContent = f.type === 'password' ? '👁️' : '🙈';
+}
+
+// ══ LOGOUT → PIN ══
+function doLogout() {
+  openPinModal(() => {
+    mostrarCierre();
+  });
+}
+
+// ══ PIN MODAL ══
+function openPinModal(onSuccess) {
+  pinBuffer = '';
+  pinAttempts = 0;
+  pinLocked = false;
+  pinOnSuccess = onSuccess;
+  updatePinDots();
+  document.getElementById('pin-error').textContent = '';
+  document.getElementById('pin-attempts').textContent = '';
+  document.getElementById('pin-modal').classList.add('open');
+}
+
+function closePinModal() {
+  document.getElementById('pin-modal').classList.remove('open');
+  pinBuffer = '';
+  pinOnSuccess = null;
+}
+
+function pinKey(digit) {
+  if (pinLocked) return;
+  if (pinBuffer.length >= 4) return;
+  pinBuffer += digit;
+  updatePinDots();
+  // Vibrar al presionar tecla
+  try { if (window.AndroidBridge) AndroidBridge.vibrate(30); } catch(e) {}
+  if (pinBuffer.length === 4) {
+    setTimeout(verifyPin, 180);
+  }
+}
+
+function pinDel() {
+  if (pinLocked) return;
+  pinBuffer = pinBuffer.slice(0, -1);
+  updatePinDots();
+}
+
+function updatePinDots(state) {
+  for (let i = 0; i < 4; i++) {
+    const dot = document.getElementById('pd' + i);
+    dot.className = 'pin-dot';
+    if (state === 'error') { dot.classList.add('error'); }
+    else if (i < pinBuffer.length) { dot.classList.add('filled'); }
+  }
+}
+
+function verifyPin() {
+  const correctPin = db.auth.pin || '1234';
+  if (pinBuffer === correctPin) {
+    updatePinDots();
+    document.getElementById('pin-error').textContent = '';
+    document.getElementById('pin-modal').classList.remove('open');
+    pinBuffer = '';
+    if (typeof pinOnSuccess === 'function') {
+      const cb = pinOnSuccess;
+      pinOnSuccess = null;
+      cb();
+    }
+  } else {
+    pinAttempts++;
+    updatePinDots('error');
+    try { if (window.AndroidBridge) AndroidBridge.vibrate(300); } catch(e) {}
+    const errEl = document.getElementById('pin-error');
+    errEl.textContent = '❌ PIN incorrecto';
+    if (pinAttempts >= 3) {
+      errEl.textContent = '🔒 Demasiados intentos. Espera 30s.';
+      pinLocked = true;
+      document.getElementById('pin-attempts').textContent = '';
+      setTimeout(() => {
+        pinLocked = false;
+        pinAttempts = 0;
+        errEl.textContent = '';
+        pinBuffer = '';
+        updatePinDots();
+      }, 30000);
+    } else {
+      document.getElementById('pin-attempts').textContent = `Intento ${pinAttempts}/3`;
+    }
+    setTimeout(() => {
+      if (!pinLocked) {
+        pinBuffer = '';
+        updatePinDots();
+        document.getElementById('pin-error').textContent = '';
+      }
+    }, 800);
+  }
+}
+
+// ══ CIERRE DE CAJA ══
+function mostrarCierre() {
+  const hoy = new Date().toDateString();
+  const ventasHoy = db.sales.filter(s => new Date(s.date).toDateString() === hoy);
+  const curr = getCurr();
+  const fmt2 = n => fmt(n);
+  const ahora = new Date();
+
+  document.getElementById('cierre-fecha').textContent = ahora.toLocaleDateString('es-DO', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+
+  const primeraVenta = ventasHoy.length ? new Date(ventasHoy[0].date) : ahora;
+  const diffMin = Math.round((ahora - primeraVenta) / 60000);
+  const horas = Math.floor(diffMin / 60), mins = diffMin % 60;
+  document.getElementById('cierre-turno').textContent = ventasHoy.length
+    ? `Turno: ${primeraVenta.toLocaleTimeString('es-DO',{hour:'2-digit',minute:'2-digit'})} — ${ahora.toLocaleTimeString('es-DO',{hour:'2-digit',minute:'2-digit'})} (${horas}h ${mins}m)`
+    : 'Sin ventas registradas hoy';
+
+  const totalVentas = ventasHoy.reduce((s,v) => s + v.total, 0);
+  const totalDescuento = ventasHoy.reduce((s,v) => s + (v.discount || 0), 0);
+  const totalImpuesto = ventasHoy.reduce((s,v) => s + (v.tax || 0), 0);
+  const numVentas = ventasHoy.length;
+  const numItems = ventasHoy.reduce((s,v) => s + v.items.reduce((a,i) => a + i.qty, 0), 0);
+  const ticketProm = numVentas ? totalVentas / numVentas : 0;
+  let totalCosto = 0;
+  ventasHoy.forEach(v => v.items.forEach(it => {
+    const prod = db.products.find(p => p.id === it.id);
+    totalCosto += (prod ? (prod.cost || 0) : 0) * it.qty;
+  }));
+  const gananciaBruta = totalVentas - totalCosto;
+  const margenPct = totalVentas > 0 ? (gananciaBruta / totalVentas * 100) : 0;
+
+  const stats = [
+    { icon:'🧾', label:'Ventas', val: numVentas.toString() },
+    { icon:'📦', label:'Items vendidos', val: numItems.toString() },
+    { icon:'💵', label:'Total cobrado', val: curr + ' ' + fmt2(totalVentas) },
+    { icon:'🎟️', label:'Ticket promedio', val: curr + ' ' + fmt2(ticketProm) },
+    { icon:'🏷️', label:'Descuentos', val: '-' + curr + ' ' + fmt2(totalDescuento) },
+    { icon:'🧾', label:'Impuestos', val: curr + ' ' + fmt2(totalImpuesto) },
+  ];
+  document.getElementById('cierre-stats').innerHTML = stats.map(s =>
+    `<div style="background:var(--bg-panel);border:1px solid var(--border);border-radius:9px;padding:9px;text-align:center">
+      <div style="font-size:18px">${s.icon}</div>
+      <div style="font-family:'Rajdhani',sans-serif;font-weight:700;font-size:14px;color:var(--accent);margin:2px 0">${s.val}</div>
+      <div style="font-size:9px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px">${s.label}</div>
+    </div>`
+  ).join('');
+
+  const ganEl = document.getElementById('cierre-ganancia-box');
+  document.getElementById('cierre-ganancia-valor').textContent = curr + ' ' + fmt2(gananciaBruta);
+  document.getElementById('cierre-ganancia-pct').textContent = `Margen: ${margenPct.toFixed(1)}% · Costo: ${curr}${fmt2(totalCosto)}`;
+  if (gananciaBruta < 0) {
+    ganEl.style.background = 'linear-gradient(135deg,rgba(192,57,43,.15),rgba(248,113,113,.1))';
+    ganEl.style.borderColor = 'var(--danger)';
+    document.getElementById('cierre-ganancia-valor').style.color = 'var(--danger)';
+  } else {
+    ganEl.style.background = 'linear-gradient(135deg,rgba(27,122,62,.15),rgba(52,211,153,.1))';
+    ganEl.style.borderColor = 'var(--accent3)';
+    document.getElementById('cierre-ganancia-valor').style.color = 'var(--accent3)';
+  }
+
+  const pagos = {};
+  const pagoLabels = { cash:'💵 Efectivo', card:'💳 Tarjeta', transfer:'📱 Transferencia', credit:'📝 Crédito' };
+  ventasHoy.forEach(v => { pagos[v.payment] = (pagos[v.payment] || 0) + v.total; });
+  document.getElementById('cierre-pagos').innerHTML = Object.keys(pagos).length
+    ? Object.entries(pagos).map(([k,v]) =>
+        `<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.04)">
+          <span style="font-size:12px">${pagoLabels[k] || k}</span>
+          <span style="font-family:'Mono',monospace;font-size:12px;color:var(--accent)">${curr}${fmt2(v)}</span>
+        </div>`).join('')
+    : '<div style="color:var(--dim);font-size:12px;text-align:center;padding:6px">Sin ventas hoy</div>';
+
+  const prodMap = {};
+  ventasHoy.forEach(v => v.items.forEach(it => {
+    if (!prodMap[it.id]) prodMap[it.id] = { name:it.name, emoji:it.emoji||'📦', qty:0, rev:0, costo:0 };
+    prodMap[it.id].qty += it.qty;
+    prodMap[it.id].rev += it.price * it.qty;
+    const prod = db.products.find(p => p.id === it.id);
+    prodMap[it.id].costo += (prod ? prod.cost || 0 : 0) * it.qty;
+  }));
+  const topProds = Object.values(prodMap).sort((a,b) => b.rev - a.rev).slice(0,5);
+  const topEmojis = ['🥇','🥈','🥉','4️⃣','5️⃣'];
+  document.getElementById('cierre-top').innerHTML = topProds.length
+    ? topProds.map((p,i) =>
+        `<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.04)">
+          <span style="font-size:15px">${topEmojis[i]}</span>
+          <span style="font-size:16px">${p.emoji}</span>
+          <div style="flex:1;min-width:0">
+            <div style="font-weight:700;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${p.name}</div>
+            <div style="font-size:9px;color:var(--dim)">${p.qty} uds · Ganancia: ${curr}${fmt2(p.rev - p.costo)}</div>
+          </div>
+          <span style="font-family:'Mono',monospace;font-size:11px;color:var(--accent3)">${curr}${fmt2(p.rev)}</span>
+        </div>`).join('')
+    : '<div style="color:var(--dim);font-size:12px;text-align:center;padding:6px">Sin productos vendidos hoy</div>';
+
+  openModal('cierre-modal');
+}
+
+function iniciarCierre() {
+  closeModal('cierre-modal');
+  // Abrir selector de backup ANTES de cerrar sesión
+  openBackupModal(true);
+}
+
+function completarCierre() {
+  loggedIn = false;
+  localStorage.removeItem('artech-session');
+  stopCamera();
+  document.getElementById('app-nav').style.display = 'none';
+  document.getElementById('app-tabs').style.display = 'none';
+  document.getElementById('app-main').style.display = 'none';
+  document.getElementById('app-footer').style.display = 'none';
+  document.getElementById('login-screen').classList.remove('hidden');
+  document.getElementById('l-user').value = '';
+  document.getElementById('l-pass').value = '';
+  document.getElementById('remember-me').checked = false;
+  document.getElementById('login-err').style.display = 'none';
+}
+
+// ══ BACKUP ══
+let backupIsClosing = false;
+
+function openBackupModal(afterClose = false) {
+  backupIsClosing = afterClose;
+  const afterEl = document.getElementById('backup-after-close');
+  if (afterEl) afterEl.style.display = 'none';
+  openModal('backup-modal');
+}
+
+function getBackupJSON() {
+  return JSON.stringify(db, null, 2);
+}
+
+function getBackupFilename() {
+  const fecha = new Date().toISOString().slice(0,16).replace('T','_').replace(':','-');
+  const nombre = (db.settings.name || 'artech').replace(/[^a-zA-Z0-9]/g, '-').toLowerCase();
+  return `${nombre}-backup-${fecha}.json`;
+}
+
+// Backup → Downloads directo
+function backupLocal() {
+  const json = getBackupJSON();
+  const fileName = getBackupFilename();
+
+  // Usar AndroidBridge si disponible
+  if (window.AndroidBridge) {
+    const b64 = toBase64Utf8(json);
+    const result = AndroidBridge.saveToDownloads(b64, fileName, 'application/json');
+    if (result && result.startsWith('ok:')) {
+      toast('✅ Backup guardado en Descargas', 'ok');
+      afterBackupDone();
+      return;
+    }
+  }
+  // Fallback: download link
+  try {
+    const blob = new Blob([json], { type:'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(a.href); }, 500);
+    toast('✅ Backup descargado', 'ok');
+    afterBackupDone();
+  } catch(e) {
+    toast('Error: ' + e.message, 'er');
+  }
+}
+
+// Backup → Selector de ubicación (SAF)
+function backupPickLocation() {
+  const json = getBackupJSON();
+  const fileName = getBackupFilename();
+  if (window.AndroidBridge) {
+    const b64 = toBase64Utf8(json);
+    AndroidBridge.saveFileWithPicker(b64, 'application/json', fileName);
+    // El callback llega via window.onFileSaved
+    window.onFileSaved = function(ok) {
+      window.onFileSaved = null;
+      if (ok) {
+        toast('✅ Backup guardado', 'ok');
+        afterBackupDone();
+      } else {
+        toast('No se pudo guardar', 'er');
+      }
+    };
+  } else {
+    backupLocal();
+  }
+}
+
+// Backup → WhatsApp con archivo adjunto real
+function backupShare() {
+  const json = getBackupJSON();
+  const fileName = getBackupFilename();
+  if (window.AndroidBridge && AndroidBridge.shareFile) {
+    const b64 = toBase64Utf8(json);
+    AndroidBridge.shareFile(b64, fileName, true);
+    afterBackupDone();
+  } else {
+    backupShareFallback(json);
+  }
+}
+
+// Backup → Selector general de apps con archivo adjunto real
+function backupShareAny() {
+  const json = getBackupJSON();
+  const fileName = getBackupFilename();
+  if (window.AndroidBridge && AndroidBridge.shareFile) {
+    const b64 = toBase64Utf8(json);
+    AndroidBridge.shareFile(b64, fileName, false);
+    afterBackupDone();
+  } else {
+    backupShareFallback(json);
+  }
+}
+
+function backupShareFallback(json) {
+  const blob = new Blob([json], { type:'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = getBackupFilename();
+  document.body.appendChild(a); a.click();
+  document.body.removeChild(a);
+  toast('Archivo listo para compartir', 'info');
+  afterBackupDone();
+}
+
+// backupGoogleDrive eliminado — usar backupShareAny para compartir con Drive u otras apps
+
+function afterBackupDone() {
+  const afterEl = document.getElementById('backup-after-close');
+  if (afterEl) afterEl.style.display = 'block';
+  if (backupIsClosing) {
+    setTimeout(() => {
+      closeModal('backup-modal');
+      completarCierre();
+    }, 1500);
+  }
+}
+
+// ══ CREDENCIALES ══
+function saveCredentials() {
+  const u = (document.getElementById('s-user').value || '').trim();
+  const p = (document.getElementById('s-pass').value || '').trim();
+  const p2 = (document.getElementById('s-pass2').value || '').trim();
+  if (!u) { toast('Usuario requerido', 'er'); return; }
+  if (!p) { toast('Contraseña requerida', 'er'); return; }
+  if (p !== p2) { toast('Las contraseñas no coinciden', 'er'); return; }
+  db.auth.user = u;
+  db.auth.pass = p;
+  localStorage.removeItem('artech-session');
+  saveDB();
+  toast('Contraseña actualizada ✓', 'ok');
+}
+
+function savePIN() {
+  const pinOld = (document.getElementById('s-pin-old').value || '').trim();
+  const pinNew = (document.getElementById('s-pin').value || '').trim();
+  const pinConf = (document.getElementById('s-pin2').value || '').trim();
+  if (pinOld !== db.auth.pin) { toast('PIN actual incorrecto', 'er'); return; }
+  if (!/^\d{4}$/.test(pinNew)) { toast('PIN debe ser 4 dígitos', 'er'); return; }
+  if (pinNew !== pinConf) { toast('Los PINs no coinciden', 'er'); return; }
+  db.auth.pin = pinNew;
+  saveDB();
+  document.getElementById('s-pin-old').value = '';
+  document.getElementById('s-pin').value = '';
+  document.getElementById('s-pin2').value = '';
+  toast('PIN actualizado ✓', 'ok');
+}
+
+// ══ SETTINGS ══
+function loadSettingsForm() {
+  const s = db.settings;
+  document.getElementById('s-name').value = s.name || '';
+  document.getElementById('s-phone').value = s.phone || '';
+  document.getElementById('s-address').value = s.address || '';
+  document.getElementById('s-rnc').value = s.rnc || '';
+  document.getElementById('s-msg').value = s.msg || '';
+  document.getElementById('s-curr').value = s.currency || 'RD$';
+  document.getElementById('s-tax').value = s.tax || 0;
+  document.getElementById('s-user').value = db.auth.user || '';
+  if (s.logo) {
+    document.getElementById('s-logo-img').src = s.logo;
+    document.getElementById('s-logo-img').style.display = 'block';
+    document.getElementById('logo-ph').style.display = 'none';
+    const li = document.getElementById('ll-icon');
+    li.innerHTML = `<img src="${s.logo}" style="width:100%;height:100%;object-fit:cover">`;
+  }
+  document.getElementById('ll-store').textContent = s.name || 'Sistema de Ventas';
+}
+
+function saveSettings() {
+  db.settings = {
+    name: document.getElementById('s-name').value || 'MI TIENDA',
+    phone: document.getElementById('s-phone').value,
+    address: document.getElementById('s-address').value,
+    rnc: document.getElementById('s-rnc').value,
+    msg: document.getElementById('s-msg').value,
+    currency: document.getElementById('s-curr').value,
+    tax: parseFloat(document.getElementById('s-tax').value) || 0,
+    logo: db.settings.logo || ''
+  };
+  saveDB();
+  applySettings();
+  calcTotals();
+  toast('Guardado ✓', 'ok');
+}
+
+function applySettings() {
+  const s = db.settings;
+  const navName = document.getElementById('nav-name');
+  const navLogo = document.getElementById('nav-logo');
+  const taxLbl = document.getElementById('tax-lbl');
+  if (navName) navName.textContent = (s.name || 'MI TIENDA').toUpperCase();
+  if (navLogo) {
+    if (s.logo) navLogo.innerHTML = `<img src="${s.logo}" style="width:100%;height:100%;object-fit:cover">`;
+    else navLogo.textContent = (s.name || 'M')[0].toUpperCase();
+  }
+  if (taxLbl) taxLbl.textContent = `ITBIS(${s.tax || 0}%)`;
+}
+
+function uploadLogo(e) {
+  const f = e.target.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = ev => {
+    db.settings.logo = ev.target.result;
+    document.getElementById('s-logo-img').src = ev.target.result;
+    document.getElementById('s-logo-img').style.display = 'block';
+    document.getElementById('logo-ph').style.display = 'none';
+    saveDB(); applySettings(); loadSettingsForm();
+    toast('Logo actualizado ✓', 'ok');
+  };
+  r.readAsDataURL(f);
+}
+
+// ══ TABS ══
+function switchTab(t) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + t).classList.add('active');
+  const idx = ['pos','inventory','history','reports','settings-page'].indexOf(t);
+  if (idx >= 0) document.querySelectorAll('.tab-btn')[idx].classList.add('active');
+  if (t === 'history') renderHistory();
+  if (t === 'reports') renderReports();
+  if (t === 'inventory') renderInventory();
+}
+
+// ══ BÚSQUEDA ══
+function searchMatch(p, q) {
+  if (!q) return true;
+  q = q.toLowerCase();
+  const fields = [p.name||'', p.barcode||'', p.category||'', p.notes||''].map(x => x.toLowerCase());
+  if (fields.some(f => f.includes(q))) return true;
+  const words = q.split(/\s+/).filter(Boolean);
+  return words.every(w => fields.some(f => f.includes(w)));
+}
+
+function getCats() {
+  return [...new Set(db.products.map(p => p.category).filter(Boolean))];
+}
+
+// ══ PRODUCTOS POS ══
+function renderPosProducts() {
+  const grid = document.getElementById('pos-grid');
+  const catsEl = document.getElementById('pos-cats');
+  const q = (document.getElementById('pos-search')?.value || '').trim();
+  const activeCat = document.querySelector('.cpill.active')?.dataset.cat || '';
+  const cats = getCats();
+
+  catsEl.innerHTML = `<div class="cpill ${!activeCat ? 'active' : ''}" data-cat="" onclick="setByCat(this,'')">Todos (${db.products.length})</div>`
+    + cats.map(c => `<div class="cpill ${activeCat === c ? 'active' : ''}" data-cat="${c}" onclick="setByCat(this,'${c.replace(/'/g,"\\'")}')">${c}</div>`).join('');
+
+  const dl = document.getElementById('cat-dl');
+  if (dl) dl.innerHTML = cats.map(c => `<option value="${c}">`).join('');
+
+  let prods = db.products.filter(p => searchMatch(p, q) && (!activeCat || p.category === activeCat));
+  if (!prods.length) {
+    grid.innerHTML = `<div class="emp" style="grid-column:1/-1"><div class="ei">🔍</div><p>Sin resultados para "${q}"</p></div>`;
+    return;
+  }
+  grid.innerHTML = prods.map(p => {
+    const sc = p.stock <= 0 ? 'sout' : p.stock <= (p.minStock || 5) ? 'slow' : '';
+    const img = p.image
+      ? `<div class="pcard-img"><img src="${p.image}" alt="${escHtml(p.name)}" onerror="this.parentElement.innerHTML='${(p.emoji||'📦').replace(/'/g,"\\'")}'" loading="lazy"></div>`
+      : `<div class="pcard-img">${p.emoji || '📦'}</div>`;
+    return `<div class="pcard" onclick="addToCart('${p.id}')">${img}<div class="pcard-body"><div class="pname">${escHtml(p.name)}</div><div class="pprice">${getCurr()}${fmt(p.price)}</div><div class="pstock ${sc}">Stock: ${p.stock || 0}</div></div><div class="padd">+</div></div>`;
+  }).join('');
+}
+
+function setByCat(el, cat) {
+  document.querySelectorAll('.cpill').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  renderPosProducts();
+}
+function filterPosProducts() { renderPosProducts(); }
+
+// ══ INVENTARIO ══
+function renderInventory() {
+  const q = (document.getElementById('inv-search')?.value || '').trim();
+  let prods = db.products.filter(p => searchMatch(p, q));
+  const tbody = document.getElementById('inv-tbody');
+  const empty = document.getElementById('inv-empty');
+  if (!prods.length) { tbody.innerHTML = ''; empty.style.display = 'flex'; return; }
+  empty.style.display = 'none';
+  tbody.innerHTML = prods.map(p => {
+    const sc = p.stock <= 0 ? 'color:var(--danger)' : p.stock <= (p.minStock || 5) ? 'color:var(--warn)' : 'color:var(--accent3)';
+    const si = p.stock <= 0 ? 'br' : p.stock <= (p.minStock || 5) ? 'by' : 'bg';
+    return `<tr>
+      <td><div style="display:flex;align-items:center;gap:7px"><span style="font-size:17px">${p.emoji||'📦'}</span><div><div style="font-weight:700">${escHtml(p.name)}</div><div style="font-size:9px;color:var(--dim)">${escHtml(p.notes||'')}</div></div></div></td>
+      <td><code style="font-size:9px;color:var(--dim)">${p.barcode||'—'}</code></td>
+      <td><span style="font-family:'Mono',monospace;color:var(--accent)">${getCurr()}${fmt(p.price)}</span></td>
+      <td><span style="${sc};font-weight:700">${p.stock||0}</span></td>
+      <td><span class="badge ${si}">${escHtml(p.category||'—')}</span></td>
+      <td><div class="abtn"><button class="btn bp sm" onclick="editProd('${p.id}')">✏️</button><button class="btn bd sm" onclick="delProd('${p.id}')">🗑️</button></div></td>
+    </tr>`;
+  }).join('');
+}
+
+function openProductModal(id = null) {
+  ['p-name','p-bc','p-cat','p-price','p-cost','p-stock','p-mstock','p-emoji','p-img','p-notes'].forEach(x => {
+    const e = document.getElementById(x);
+    if (e) e.value = '';
+  });
+  document.getElementById('p-stock').value = '0';
+  document.getElementById('p-mstock').value = '5';
+  document.getElementById('edit-id').value = id || '';
+  document.getElementById('pm-title').textContent = id ? '✏️ Editar' : '➕ Nuevo Producto';
+  if (id) {
+    const p = db.products.find(x => x.id === id);
+    if (p) {
+      document.getElementById('p-name').value = p.name || '';
+      document.getElementById('p-bc').value = p.barcode || '';
+      document.getElementById('p-cat').value = p.category || '';
+      document.getElementById('p-price').value = p.price || '';
+      document.getElementById('p-cost').value = p.cost || '';
+      document.getElementById('p-stock').value = p.stock || 0;
+      document.getElementById('p-mstock').value = p.minStock || 5;
+      document.getElementById('p-emoji').value = p.emoji || '';
+      document.getElementById('p-img').value = p.image || '';
+      document.getElementById('p-notes').value = p.notes || '';
+    }
+  }
+  openModal('product-modal');
+}
+
+function editProd(id) { openProductModal(id); }
+
+function delProd(id) {
+  if (!confirm('¿Eliminar este producto?')) return;
+  db.products = db.products.filter(p => p.id !== id);
+  saveDB(); renderInventory(); renderPosProducts();
+  toast('Eliminado', 'info');
+}
+
+function saveProduct() {
+  const name = (document.getElementById('p-name').value || '').trim();
+  const price = parseFloat(document.getElementById('p-price').value);
+  if (!name) { toast('Nombre requerido', 'er'); return; }
+  if (isNaN(price) || price < 0) { toast('Precio inválido', 'er'); return; }
+  const id = document.getElementById('edit-id').value;
+  const prod = {
+    id: id || uid(),
+    name, barcode: document.getElementById('p-bc').value.trim(),
+    category: document.getElementById('p-cat').value.trim() || 'General',
+    price, cost: parseFloat(document.getElementById('p-cost').value) || 0,
+    stock: parseInt(document.getElementById('p-stock').value) || 0,
+    minStock: parseInt(document.getElementById('p-mstock').value) || 5,
+    emoji: document.getElementById('p-emoji').value || '📦',
+    image: document.getElementById('p-img').value.trim(),
+    notes: document.getElementById('p-notes').value.trim(),
+    updatedAt: Date.now()
+  };
+  if (id) {
+    db.products = db.products.map(p => p.id === id ? prod : p);
+    toast('Actualizado ✓', 'ok');
+  } else {
+    prod.createdAt = Date.now();
+    db.products.push(prod);
+    toast('Agregado ✓', 'ok');
+  }
+  saveDB(); closeModal('product-modal'); renderInventory(); renderPosProducts();
+}
+
+function genBC() { document.getElementById('p-bc').value = Math.floor(Math.random() * 9e9 + 1e9).toString(); }
+
+function loadPImg(e) {
+  const f = e.target.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = ev => document.getElementById('p-img').value = ev.target.result;
+  r.readAsDataURL(f);
+}
+
+// ══ CARRITO ══
+function addToCart(id) {
+  const p = db.products.find(x => x.id === id);
+  if (!p) return;
+  if ((p.stock || 0) <= 0) { toast('Sin stock disponible', 'er'); return; }
+  const ex = cart.find(x => x.id === id);
+  if (ex) {
+    if (ex.qty >= (p.stock || 0)) { toast('Stock máximo alcanzado', 'er'); return; }
+    ex.qty++;
+  } else {
+    cart.push({ id:p.id, name:p.name, price:p.price, qty:1, emoji:p.emoji||'📦', image:p.image||'' });
+  }
+  renderCart(); calcTotals();
+  toast(`+ ${p.name}`, 'ok');
+  try { if (window.AndroidBridge) AndroidBridge.vibrate(25); } catch(e) {}
+}
+
+function removeItem(id) { cart = cart.filter(x => x.id !== id); renderCart(); calcTotals(); }
+
+function updQty(id, d) {
+  const it = cart.find(x => x.id === id);
+  if (!it) return;
+  const pr = db.products.find(p => p.id === id);
+  it.qty += d;
+  if (it.qty <= 0) return removeItem(id);
+  if (pr && it.qty > (pr.stock || 0)) { it.qty--; toast('Stock máximo', 'er'); return; }
+  renderCart(); calcTotals();
+}
+
+function clearCart() {
+  if (cart.length && !confirm('¿Limpiar carrito?')) return;
+  cart = []; renderCart(); calcTotals();
+}
+
+function renderCart() {
+  const el = document.getElementById('cart-items');
+  const tot = cart.reduce((s,i) => s + i.qty, 0);
+  document.getElementById('cart-count').textContent = `${tot} item${tot !== 1 ? 's' : ''}`;
+  if (!cart.length) {
+    el.innerHTML = `<div class="emp"><div class="ei">🛒</div><p>Carrito vacío</p></div>`;
+    return;
+  }
+  el.innerHTML = cart.map(it => {
+    const imgH = it.image
+      ? `<div class="cimg"><img src="${it.image}" style="width:100%;height:100%;object-fit:cover" onerror="this.parentElement.textContent='${it.emoji}'"></div>`
+      : `<div class="cimg">${it.emoji}</div>`;
+    return `<div class="citem">${imgH}<div class="cinfo"><div class="cname">${escHtml(it.name)}</div><div class="cprice">${getCurr()}${fmt(it.price)} c/u</div></div><div class="cqty"><div class="qb" onclick="updQty('${it.id}',-1)">−</div><div class="qn">${it.qty}</div><div class="qb" onclick="updQty('${it.id}',1)">+</div></div><div class="ctot">${getCurr()}${fmt(it.price * it.qty)}</div><div class="xbtn" onclick="removeItem('${it.id}')">✕</div></div>`;
+  }).join('');
+}
+
+function calcTotals() {
+  const sub = cart.reduce((s,i) => s + i.price * i.qty, 0);
+  const dp = parseFloat(document.getElementById('disc-inp')?.value) || 0;
+  const disc = sub * dp / 100;
+  const tr = (db.settings.tax || 0) / 100;
+  const tax = (sub - disc) * tr;
+  const total = (sub - disc) + tax;
+  const c = getCurr();
+  document.getElementById('t-sub').textContent = `${c}${fmt(sub)}`;
+  document.getElementById('t-disc').textContent = `-${c}${fmt(disc)}`;
+  document.getElementById('t-tax').textContent = `${c}${fmt(tax)}`;
+  document.getElementById('t-total').textContent = `${c}${fmt(total)}`;
+  const fl = document.getElementById('float-total-label');
+  if (fl) fl.textContent = `${c}${fmt(total)}`;
+}
+
+function getTotal() {
+  const sub = cart.reduce((s,i) => s + i.price * i.qty, 0);
+  const dp = parseFloat(document.getElementById('disc-inp')?.value) || 0;
+  const tr = (db.settings.tax || 0) / 100;
+  return (sub - sub * dp / 100) * (1 + tr);
+}
+
+// ══ PAGO ══
+function openPaymentModal() {
+  if (!cart.length) { toast('Carrito vacío', 'er'); return; }
+  document.getElementById('pay-tot').textContent = `${getCurr()}${fmt(getTotal())}`;
+  document.getElementById('cash-rec').value = '';
+  document.getElementById('change-disp').textContent = `${getCurr()}0.00`;
+  document.getElementById('cust-name').value = '';
+  selPayment = 'cash';
+  document.querySelectorAll('.pm').forEach(m => m.classList.remove('sel'));
+  document.querySelector('.pm[onclick*="cash"]').classList.add('sel');
+  document.getElementById('cash-sec').style.display = 'block';
+  openModal('payment-modal');
+}
+
+function selPay(el, m) {
+  document.querySelectorAll('.pm').forEach(x => x.classList.remove('sel'));
+  el.classList.add('sel');
+  selPayment = m;
+  document.getElementById('cash-sec').style.display = m === 'cash' ? 'block' : 'none';
+}
+
+function buildNumpad() {
+  const np = document.getElementById('numpad');
+  if (!np || np.children.length > 0) return;
+  ['50','100','200','500','1000','C'].forEach(v => {
+    const b = document.createElement('div');
+    b.className = 'nb';
+    b.textContent = v;
+    b.onclick = () => {
+      const inp = document.getElementById('cash-rec');
+      if (!inp) return;
+      if (v === 'C') inp.value = '';
+      else inp.value = (parseFloat(inp.value) || 0) + parseFloat(v);
+      calcChange();
+    };
+    np.appendChild(b);
+  });
+}
+
+function calcChange() {
+  const t = getTotal(), r = parseFloat(document.getElementById('cash-rec').value) || 0;
+  document.getElementById('change-disp').textContent = `${getCurr()}${fmt(Math.max(0, r - t))}`;
+}
+
+function processSale() {
+  if (!cart.length) return;
+  const sub = cart.reduce((s,i) => s + i.price * i.qty, 0);
+  const dp = parseFloat(document.getElementById('disc-inp')?.value) || 0;
+  const disc = sub * dp / 100;
+  const tr = (db.settings.tax || 0) / 100;
+  const taxAmt = (sub - disc) * tr;
+  const total = (sub - disc) + taxAmt;
+  const cr = selPayment === 'cash' ? (parseFloat(document.getElementById('cash-rec').value) || total) : total;
+  const change = selPayment === 'cash' ? Math.max(0, cr - total) : 0;
+
+  const sale = {
+    id: uid(), number: db.sales.length + 1,
+    date: new Date().toISOString(),
+    customer: document.getElementById('cust-name').value || 'Cliente General',
+    items: [...cart],
+    subtotal: sub, discount: disc, discountPct: dp,
+    tax: taxAmt, total, payment: selPayment,
+    cashReceived: cr, change, currency: getCurr()
+  };
+
+  // Actualizar stock
+  cart.forEach(it => {
+    const p = db.products.find(x => x.id === it.id);
+    if (p) p.stock = Math.max(0, (p.stock || 0) - it.qty);
+  });
+
+  db.sales.push(sale);
+  saveDB();
+  currentSale = sale;
+  cart = [];
+  document.getElementById('disc-inp').value = 0;
+  renderCart(); calcTotals(); renderPosProducts(); renderInventory();
+  closeModal('payment-modal');
+  showReceipt(sale);
+  toast(`Venta #${sale.number} ✓`, 'ok');
+  try { if (window.AndroidBridge) AndroidBridge.vibrate(80); } catch(e) {}
+}
+
+// ══ TICKET ══
+
+// Normaliza texto para impresoras térmicas: elimina tildes, ñ y caracteres no ASCII
+function btSanitize(str) {
+  if (!str) return '';
+  return str
+    .replace(/á/gi,'a').replace(/é/gi,'e').replace(/í/gi,'i')
+    .replace(/ó/gi,'o').replace(/ú/gi,'u').replace(/ü/gi,'u')
+    .replace(/ñ/gi,'n').replace(/Ñ/gi,'N')
+    .replace(/¡/g,'!').replace(/¿/g,'?')
+    .replace(/«/g,'"').replace(/»/g,'"')
+    .replace(/[^\x00-\x7F]/g,'?');
+}
+
+
+// Plain-text ticket for BT printing, copying, saving
+function buildTicketText(sale) {
+  if (!sale) return '';
+  const s = db.settings;
+  const curr = sale.currency || getCurr();
+  const f = n => (parseFloat(n)||0).toFixed(2);
+  const W = parseInt(document.getElementById('pw')?.value || document.getElementById('usb-pw')?.value || '32') || 32;
+  const L = '-'.repeat(W);
+  const D = '='.repeat(W);
+  const ctr = (t) => { const p = Math.max(0,Math.floor((W-t.length)/2)); return ' '.repeat(p)+t; };
+  const rj  = (l,r) => { const sp = Math.max(1,W-l.length-r.length); return l+' '.repeat(sp)+r; };
+  const san = t => btSanitize ? btSanitize(String(t||'')) : String(t||'');
+  let t = '';
+  t += D+'\n';
+  if (s.name)    t += ctr(san(s.name).toUpperCase())+'\n';
+  if (s.address) t += ctr(san(s.address))+'\n';
+  if (s.phone)   t += ctr('Tel: '+s.phone)+'\n';
+  if (s.rnc)     t += ctr('RNC: '+s.rnc)+'\n';
+  t += D+'\n'+ctr('FACTURA / RECIBO')+'\n'+L+'\n';
+  t += 'No: #'+sale.number+'\n';
+  t += 'Fecha: '+new Date(sale.date).toLocaleString('es-DO')+'\n';
+  t += 'Cliente: '+san(sale.customer)+'\n';
+  t += 'Pago: '+({cash:'Efectivo',card:'Tarjeta',transfer:'Transferencia',credit:'Credito'}[sale.payment]||sale.payment)+'\n';
+  t += D+'\n'+rj('PRODUCTO','TOTAL')+'\n'+L+'\n';
+  sale.items.forEach(it => {
+    const nm = san(it.name);
+    const nm2 = nm.length > W-12 ? nm.slice(0,W-14)+'..' : nm;
+    t += nm2+'\n'+rj('  '+it.qty+'x '+curr+f(it.price), curr+f(it.price*it.qty))+'\n';
+  });
+  t += L+'\n';
+  t += rj('Subtotal:',curr+f(sale.subtotal))+'\n';
+  if (sale.discountPct>0) t += rj('Desc.('+sale.discountPct+'%):', '-'+curr+f(sale.discount))+'\n';
+  if (s.tax>0||sale.tax>0) t += rj('ITBIS('+( s.tax||0)+'%):',curr+f(sale.tax))+'\n';
+  t += D+'\n'+rj('TOTAL:',curr+f(sale.total))+'\n';
+  if (sale.payment==='cash') {
+    t += rj('Recibido:',curr+f(sale.cashReceived))+'\n';
+    t += rj('Cambio:',curr+f(sale.change))+'\n';
+  }
+  t += D+'\n';
+  if (s.msg) t += ctr(san(s.msg))+'\n';
+  t += ctr('AR-Tech POS Pro v4.2')+'\n\n\n';
+  return t;
+}
+
+function buildTicket(sale) {
+  const s = db.settings;
+  const curr = sale.currency || getCurr();
+  const f = n => (parseFloat(n)||0).toFixed(2);
+  
+  // Logo HTML
+  let logoHtml = '';
+  if (s.logo) {
+    logoHtml = `<img class="t-logo-img" src="${escHtml(s.logo)}" alt="Logo">`;
+  } else if (s.name) {
+    // Generate ASCII art logo from store initials
+    const initials = s.name.split(' ').slice(0,2).map(w=>w[0]||'').join('').toUpperCase() || '★';
+    logoHtml = `<span class="t-logo-ascii">${'*'.repeat(3)} ${initials} ${'*'.repeat(3)}</span>`;
+  }
+  
+  // Payment label
+  const payLabel = {cash:'EFECTIVO', card:'TARJETA', transfer:'TRANSFERENCIA', credit:'CREDITO'}[sale.payment] || sale.payment.toUpperCase();
+  
+  // Items HTML
+  const itemsHtml = sale.items.map(it => `
+    <div class="t-item">
+      <div class="t-item-name">${escHtml(it.emoji||'')} ${escHtml(it.name)}</div>
+      <div class="t-item-qty">${it.qty}x</div>
+      <div class="t-item-price">${curr}${f(it.price)}</div>
+      <div class="t-item-total">${curr}${f(it.price * it.qty)}</div>
+    </div>`).join('');
+  
+  // Discount row
+  const discHtml = sale.discountPct > 0
+    ? `<div class="t-row"><span class="t-row-label">Descuento (${sale.discountPct}%)</span><span class="t-row-val" >-${curr}${f(sale.discount)}</span></div>`
+    : '';
+  
+  // Tax row
+  const taxHtml = (s.tax > 0 || sale.tax > 0)
+    ? `<div class="t-row"><span class="t-row-label">ITBIS (${s.tax||0}%)</span><span class="t-row-val">${curr}${f(sale.tax)}</span></div>`
+    : '';
+  
+  // Cash change
+  const cashHtml = sale.payment === 'cash' ? `
+    <div class="t-cash-row"><span>Efectivo recibido:</span><span>${curr}${f(sale.cashReceived)}</span></div>
+    <div class="t-change-row"><span>CAMBIO:</span><span>${curr}${f(sale.change)}</span></div>` : '';
+  
+  // Barcode-style decorative line  
+  const saleNum = String(sale.number).padStart(8,'0');
+  const barcode = `|${saleNum.split('').map(d=>'|'.repeat(parseInt(d)||1)).join('')}|`;
+  
+  return `<div class="t-wrap">
+    <div class="t-logo-box">
+      ${logoHtml}
+      <div class="t-store">${escHtml(s.name || 'MI TIENDA')}</div>
+      ${s.address ? `<div class="t-info">${escHtml(s.address)}</div>` : ''}
+      ${s.phone ? `<div class="t-info">Tel: ${escHtml(s.phone)}</div>` : ''}
+      ${s.rnc ? `<div class="t-info">RNC: ${escHtml(s.rnc)}</div>` : ''}
+    </div>
+    
+    <div class="t-num">FACTURA / RECIBO #${sale.number}</div>
+    <div class="t-date">${new Date(sale.date).toLocaleString('es-DO',{dateStyle:'short',timeStyle:'short'})}</div>
+    <div class="t-cust">${escHtml(sale.customer||'Cliente General')} &nbsp;·&nbsp; ${payLabel}</div>
+    
+    <hr class="t-divider">
+    
+    <div class="t-items-header">
+      <span>PRODUCTO <span class="t-items-count">${sale.items.reduce((a,i)=>a+i.qty,0)}</span></span>
+      <span style="display:flex;gap:28px">
+        <span>CANT</span><span>PRECIO</span><span>TOTAL</span>
+      </span>
+    </div>
+    
+    ${itemsHtml}
+    
+    <hr class="t-divider">
+    
+    <div class="t-subtotals">
+      <div class="t-row"><span class="t-row-label">Subtotal</span><span class="t-row-val">${curr}${f(sale.subtotal)}</span></div>
+      ${discHtml}
+      ${taxHtml}
+    </div>
+    
+    <div class="t-total-row">
+      <span class="t-total-label">TOTAL</span>
+      <span class="t-total-val">${curr}${f(sale.total)}</span>
+    </div>
+    
+    ${cashHtml}
+    
+    <div class="t-footer">
+      <div class="t-footer-msg">${escHtml(s.msg || '¡Gracias por su compra!')}</div>
+      <div class="t-footer-thanks">Vuelva pronto · Conserve su recibo</div>
+      <div class="t-barcode">${barcode}</div>
+      <div class="t-powered">AR-Tech POS Pro v4.2 · powered by AR-Tech</div>
+    </div>
+  </div>`;
+}
+
+
+function showReceipt(sale) {
+  const txt = buildTicket(sale);
+  document.getElementById('ticket-pre').innerHTML = txt;
+  const shareBtn = document.getElementById('share-native-btn');
+  // Mostrar si AndroidBridge disponible O si navigator.share en HTTPS
+  if (shareBtn) shareBtn.style.display =
+    (window.AndroidBridge || (navigator.share && window.isSecureContext)) ? 'block' : 'none';
+  openModal('receipt-modal');
+}
+
+// ════════════════════════════════════════════════════════
+//  BLUETOOTH — Impresora Térmica vía AndroidBridge (Socket SPP Java)
+//  Toda la conexión y envío ocurre en Java (BluetoothSocket SPP).
+//  JS solo maneja la UI y llama métodos del puente nativo.
+// ════════════════════════════════════════════════════════
+
+// Estado BT (UI solamente — la conexión real vive en Java)
+let btSelectedAddress  = null;
+let btSelectedName     = null;
+let btPendingPrintText = null;  // texto a imprimir tras conectar
+let btConnecting       = false;
+
+// ─────────────────────────────────────────
+//  Callbacks Java → JS
+// ─────────────────────────────────────────
+
+// Llamado desde Java al terminar btConnect()
+window.onBTResult = function(ok, msg) {
+  btConnecting = false;
+  _btHideConnectingBanner();
+
+  if (ok) {
+    // Actualizar nombre desde Java (fuente de verdad)
+    if (window.AndroidBridge) {
+      var n = AndroidBridge.btGetConnectedName();
+      if (n) btSelectedName = n;
+    }
+    btUpdateUI(true, btSelectedName);
+    _btUpdateSavedRow(btSelectedAddress, btSelectedName);
+    toast('✅ Conectada: ' + (btSelectedName || 'Impresora'), 'ok');
+
+    // Si había texto pendiente para imprimir → imprimir ahora
+    if (btPendingPrintText) {
+      var txt = btPendingPrintText;
+      btPendingPrintText = null;
+      setTimeout(function() { btDoPrint(txt); }, 400);
+    }
+    // Callback adicional (ej: abrir modal de impresión)
+    if (window._btAfterConnect) {
+      var cb = window._btAfterConnect;
+      window._btAfterConnect = null;
+      setTimeout(cb, 200);
+    }
+    // Refrescar lista del picker si sigue abierto
+    _btRefreshPickerIfOpen();
+
+  } else {
+    btUpdateUI(false);
+    btPendingPrintText = null; // cancelar impresión pendiente si falló
+    var errs = {
+      'permiso_bluetooth_requerido': '⚠️ Permiso Bluetooth necesario. Ve a Ajustes y acepta.',
+      'bluetooth_no_disponible':     '📵 Bluetooth no disponible en este dispositivo.',
+      'bluetooth_apagado':           '📴 Activa el Bluetooth en Ajustes del sistema.',
+    };
+    toast(errs[msg] || ('❌ ' + msg), 'er');
+  }
+};
+
+// Llamado desde Java al terminar btPrint()
+window.onBTPrintResult = function(ok, msg) {
+  if (ok) {
+    toast('✅ Ticket impreso correctamente', 'ok');
+    if (window.AndroidBridge) AndroidBridge.vibrate(80);
+  } else {
+    if (msg === 'no_conectada') {
+      btUpdateUI(false);
+      toast('❌ Impresora desconectada. Pulsa Imprimir BT de nuevo para reconectar.', 'er');
+    } else {
+      toast('❌ Error al imprimir: ' + msg, 'er');
+    }
+  }
+};
+
+// Llamado desde Java cuando se pierde la conexión
+window.onBTDisconnected = function() {
+  btUpdateUI(false);
+  toast('⚠️ Impresora desconectada', 'info');
+};
+
+// ─────────────────────────────────────────
+//  UI de estado BT
+// ─────────────────────────────────────────
+function btUpdateUI(connected, name) {
+  var dot  = document.getElementById('bt-dot');
+  var txt  = document.getElementById('bt-txt');
+  var disc = document.getElementById('bt-disc-btn');
+  var btn  = document.getElementById('bt-print-btn');
+  if (dot) {
+    dot.classList.remove('on','connecting');
+    if (connected) dot.classList.add('on');
+    else if (btConnecting) dot.classList.add('connecting');
+  }
+  if (txt)  txt.textContent = connected ? ('🟢 ' + (name || 'Impresora')) : (btConnecting ? '🟡 Conectando…' : '⚪ No conectada');
+  if (disc) disc.style.display = connected ? 'inline-flex' : 'none';
+  if (btn)  btn.textContent = connected ? '🖨️ Imprimir BT' : '🖨️ Imprimir BT (conectar)';
+}
+
+function _btUpdateSavedRow(address, name) {
+  if (!address) return;
+  var row    = document.getElementById('bt-saved-row');
+  var nameEl = document.getElementById('bt-saved-name');
+  if (row)    row.style.display = 'flex';
+  if (nameEl) nameEl.textContent = name || address;
+}
+
+function _btHideConnectingBanner() {
+  var banner = document.getElementById('bt-connecting-banner');
+  if (banner) banner.style.display = 'none';
+}
+
+function _btShowConnectingBanner(name) {
+  var banner = document.getElementById('bt-connecting-banner');
+  var label  = document.getElementById('bt-connecting-name');
+  if (banner) banner.style.display = 'block';
+  if (label)  label.textContent = 'Conectando con ' + (name || 'impresora') + '…';
+}
+
+function _btRefreshPickerIfOpen() {
+  var modal = document.getElementById('bt-picker-modal');
+  if (modal && modal.classList.contains('active')) {
+    _btLoadDeviceList();
+  }
+}
+
+// ─────────────────────────────────────────
+//  Cargar impresora guardada al arrancar
+// ─────────────────────────────────────────
+function initBTFromPrefs() {
+  if (!window.AndroidBridge) return; // Android only
+  try {
+    var saved = JSON.parse(window.AndroidBridge.getSavedPrinter() || '{}');
+    if (saved.address) {
+      btSelectedAddress = saved.address;
+      btSelectedName    = saved.name || saved.address;
+      _btUpdateSavedRow(saved.address, btSelectedName);
+      if (window.AndroidBridge.btIsConnected()) {
+        btSelectedName = window.AndroidBridge.btGetConnectedName() || btSelectedName;
+        btUpdateUI(true, btSelectedName);
+      }
+    }
+  } catch(e) {}
+}
+
+// ─────────────────────────────────────────
+//  Modal selector de impresoras BT
+// ─────────────────────────────────────────
+function openBTPickerModal(afterConnectCallback) {
+  window._btAfterConnect = afterConnectCallback || null;
+  openModal('bt-picker-modal');
+  _btHideConnectingBanner();
+  _btLoadDeviceList();
+}
+
+function refreshBTList() {
+  _btLoadDeviceList();
+}
+
+function _btLoadDeviceList() {
+  var status = document.getElementById('bt-picker-status');
+  var list   = document.getElementById('bt-picker-list');
+  var refBtn = document.getElementById('bt-refresh-btn');
+  if (status) status.textContent = '🔍 Buscando dispositivos emparejados…';
+  if (list)   list.innerHTML = '';
+  if (refBtn) refBtn.disabled = true;
+
+  if (!window.AndroidBridge) {
+    if (status) status.textContent = '⚠️ Solo disponible en la app Android.';
+    if (refBtn) refBtn.disabled = false;
+    return;
+  }
+
+  setTimeout(function() {
+    try {
+      var result = JSON.parse(AndroidBridge.getBluetoothDevices() || '{}');
+      if (refBtn) refBtn.disabled = false;
+
+      if (result.error) {
+        var errs = {
+          'permiso_requerido'       : '🔐 Permiso BT requerido. Acepta el permiso del sistema y refresca.',
+          'bluetooth_no_disponible' : '📵 Este dispositivo no tiene Bluetooth.',
+          'bluetooth_apagado'       : '📴 Bluetooth apagado. Actívalo en Ajustes → Bluetooth y refresca.',
+        };
+        if (status) status.textContent = errs[result.error] || ('❌ ' + result.error);
+        return;
+      }
+
+      var devices = result.devices || [];
+      if (!devices.length) {
+        if (status) status.textContent = '📭 Sin dispositivos emparejados. Empareja tu impresora primero en Ajustes → Bluetooth.';
+        return;
+      }
+
+      if (status) status.textContent = devices.length + ' dispositivo(s) emparejado(s):';
+
+      var connAddr    = (window.AndroidBridge && AndroidBridge.btIsConnected()) ? btSelectedAddress : null;
+      var connectingA = btConnecting ? btSelectedAddress : null;
+
+      list.innerHTML = devices.map(function(d) {
+        var isConn       = (d.address === connAddr);
+        var isConnecting = (!isConn && d.address === connectingA);
+        var isSaved      = (d.address === btSelectedAddress && !isConn);
+        var extraClass   = isConn ? ' bt-connected' : (isConnecting ? ' bt-connecting' : (isSaved ? ' bt-saved' : ''));
+        var badge        = isConn ? ' <span style="color:var(--accent3);font-size:11px">● Conectada</span>'
+                         : (isConnecting ? ' <span style="color:#f59e0b;font-size:11px">● Conectando…</span>'
+                         : (isSaved ? ' <span style="font-size:10px;color:var(--dim)">⭐ Guardada</span>' : ''));
+        var icon = (d.type === 'le') ? '📶' : '🖨️';
+        return '<div class="bt-device-row' + extraClass + '" ' +
+               'onclick="btPickDevice(\'' + d.address.replace(/'/g,"\\'") + '\',\'' + (d.name||d.address).replace(/'/g,"\\'") + '\')">' +
+               '<div class="bt-device-icon">' + icon + '</div>' +
+               '<div class="bt-device-info">' +
+                 '<div class="bt-device-name">' + (d.name||d.address) + badge + '</div>' +
+                 '<div class="bt-device-addr" style="font-size:10px;color:var(--dim)">' + d.address + ' · ' + (d.type||'classic') + '</div>' +
+               '</div>' +
+               '<div class="bt-device-arr" style="font-size:18px;color:var(--dim)">' + (isConn ? '✓' : '›') + '</div>' +
+               '</div>';
+      }).join('');
+    } catch(e) {
+      if (refBtn) refBtn.disabled = false;
+      if (status) status.textContent = '❌ Error al leer dispositivos: ' + e.message;
+    }
+  }, 350);
+}
+
+// ─────────────────────────────────────────
+//  El usuario eligió un dispositivo
+// ─────────────────────────────────────────
+function btPickDevice(address, name) {
+  // Ya conectado a ESA dirección → no reconectar, solo confirmar
+  if (window.AndroidBridge && AndroidBridge.btIsConnected() && address === btSelectedAddress) {
+    closeModal('bt-picker-modal');
+    toast('✅ Ya conectada: ' + name, 'ok');
+    if (window._btAfterConnect) {
+      var cb = window._btAfterConnect;
+      window._btAfterConnect = null;
+      setTimeout(cb, 100);
+    }
+    return;
+  }
+
+  // Si ya hay una conexión activa con OTRA impresora, desconectar primero
+  if (window.AndroidBridge && AndroidBridge.btIsConnected()) {
+    AndroidBridge.btDisconnect();
+  }
+
+  btSelectedAddress = address;
+  btSelectedName    = name;
+  btConnecting      = true;
+
+  // Guardar preferencia inmediatamente
+  if (window.AndroidBridge) AndroidBridge.savePrinterPreference(address, name);
+
+  // Mostrar banner de conexión en el modal (no cerrarlo todavía)
+  _btShowConnectingBanner(name);
+  _btLoadDeviceList(); // refrescar la lista para mostrar estado "conectando"
+
+  // Actualizar dot en la barra de ajustes
+  var dot = document.getElementById('bt-dot');
+  if (dot) { dot.classList.remove('on'); dot.classList.add('connecting'); }
+  var txt = document.getElementById('bt-txt');
+  if (txt) txt.textContent = '🟡 Conectando con ' + name + '…';
+
+  toast('🔗 Conectando con ' + name + '…', 'info');
+
+  if (window.AndroidBridge) {
+    // Cerrar modal después de un breve delay para que el usuario vea el estado
+    setTimeout(function() { closeModal('bt-picker-modal'); }, 800);
+    AndroidBridge.btConnect(address, name);
+  } else {
+    btConnecting = false;
+    closeModal('bt-picker-modal');
+    toast('❌ AndroidBridge no disponible', 'er');
+  }
+}
+
+// ─────────────────────────────────────────
+//  Desconectar / Olvidar
+// ─────────────────────────────────────────
+function disconnectBT() {
+  if (window.AndroidBridge) AndroidBridge.btDisconnect();
+  btConnecting = false;
+  btUpdateUI(false);
+  _btHideConnectingBanner();
+}
+
+function forgetPrinter() {
+  btSelectedAddress = null;
+  btSelectedName    = null;
+  btConnecting      = false;
+  if (window.AndroidBridge) AndroidBridge.clearSavedPrinter();
+  var row = document.getElementById('bt-saved-row');
+  if (row) row.style.display = 'none';
+  disconnectBT();
+  toast('🗑️ Impresora olvidada', 'info');
+}
+
+// ─────────────────────────────────────────
+//  IMPRIMIR TICKET — entrada principal
+// ─────────────────────────────────────────
+function printBT() {
+  var el  = document.getElementById('ticket-pre');
+  var txt = el ? el.textContent.trim() : '';
+  if (!txt) { toast('Sin contenido para imprimir', 'er'); return; }
+
+  // En navegador web (Netlify/PWA) usar Web Bluetooth directo
+  if (!window.AndroidBridge) {
+    webBTPrint(txt);
+    return;
+  }
+
+  if (AndroidBridge.btIsConnected()) {
+    // Ya conectada → imprimir directo
+    btDoPrint(txt);
+    return;
+  }
+
+  // No conectada → guardar texto pendiente y abrir picker
+  // Al conectar, onBTResult lo enviará automáticamente
+  btPendingPrintText = txt;
+
+  if (btSelectedAddress && !btConnecting) {
+    // Hay impresora guardada → intentar reconectar sin abrir picker
+    toast('🔗 Reconectando con ' + (btSelectedName || 'impresora') + '…', 'info');
+    btConnecting = true;
+    var dot = document.getElementById('bt-dot');
+    if (dot) { dot.classList.remove('on'); dot.classList.add('connecting'); }
+    AndroidBridge.btConnect(btSelectedAddress, btSelectedName || '');
+  } else if (!btConnecting) {
+    // Sin impresora guardada → abrir picker
+    openBTPickerModal(null);
+  }
+  // Si ya está conectando (btConnecting=true), el texto quedó en cola → esperar onBTResult
+}
+
+function btDoPrint(text) {
+  if (window.AndroidBridge) {
+    toast('🖨️ Enviando a impresora…', 'info');
+    AndroidBridge.btPrint(text);
+  } else {
+    webBTPrint(text);
+  }
+}
+
+// ─────────────────────────────────────────
+//  Prueba de impresión
+// ─────────────────────────────────────────
+function testPrint() {
+  if (window.AndroidBridge) {
+    // Android path (legacy)
+    var testText = '================================\n  PRUEBA DE IMPRESION\n  AR-Tech POS Pro v4.2\n================================\n\nImpresora OK!\n\nFecha: ' + new Date().toLocaleString('es-DO') + '\n\n\n\n';
+    AndroidBridge.btPrint(testText);
+    return;
+  }
+  // Web / Netlify path
+  const W = parseInt(document.getElementById('pw')?.value || '32');
+  const line = '='.repeat(W);
+  const test = line + '\n' + '  PRUEBA IMPRESION BT\n  AR-Tech POS Pro v4.2\n' + line + '\n\nImpresora OK!\n\nFecha: ' + new Date().toLocaleString('es-DO') + '\n\n\n';
+  webBTPrint(test);
+}
+
+function saveTicketFile() {
+  const txt = buildTicketText(currentSale);
+  if (!txt) { toast('Sin contenido', 'er'); return; }
+  try {
+    const blob = new Blob([txt], { type:'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `ticket-${currentSale ? currentSale.number : 'recibo'}-${new Date().toISOString().slice(0,10)}.txt`;
+    document.body.appendChild(a); a.click();
+    document.body.removeChild(a); URL.revokeObjectURL(url);
+    toast('Ticket guardado ✓', 'ok');
+  } catch(e) { toast('Error: ' + e.message, 'er'); }
+}
+
+async function copyTicket() {
+  const txt = buildTicketText(currentSale);
+  if (!txt) { toast('Sin contenido', 'er'); return; }
+  const btn = document.getElementById('copy-btn');
+  try {
+    // clipboard API requiere HTTPS — en Android file:// usamos execCommand
+    let ok = false;
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(txt);
+      ok = true;
+    } else {
+      // Fallback compatible con file:// en WebView
+      const ta = document.createElement('textarea');
+      ta.value = txt;
+      ta.style.cssText = 'position:fixed;top:-9999px;left:-9999px;opacity:0';
+      document.body.appendChild(ta);
+      ta.focus(); ta.select();
+      ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
+    if (btn) { btn.textContent = ok ? '✅ Copiado' : '📋 Copiar'; setTimeout(() => { if (btn) btn.textContent = '📋 Copiar'; }, 2000); }
+    toast(ok ? 'Copiado ✓' : 'No se pudo copiar', ok ? 'ok' : 'er');
+  } catch(e) {
+    toast('No se pudo copiar', 'er');
+  }
+}
+
+async function shareNative() {
+  const txt = document.getElementById('ticket-pre').textContent;
+  if (!txt) return;
+  // En Android WebView (file://) usar AndroidBridge; navigator.share requiere HTTPS
+  if (window.AndroidBridge) {
+    AndroidBridge.shareText(txt, 'Recibo #' + (currentSale?.number || ''));
+    return;
+  }
+  if (navigator.share && window.isSecureContext) {
+    try { await navigator.share({ title:'Recibo #' + (currentSale?.number||''), text:txt }); }
+    catch(e) { if (!(e.message||'').includes('cancel')) toast('Error al compartir', 'er'); }
+  } else {
+    // Último recurso: copiar al clipboard
+    copyTicket();
+  }
+}
+
+function shareWA() { if (currentSale) shareViaWA(currentSale); }
+function shareSaleWA() { if (currentSale) shareViaWA(currentSale); }
+function shareViaWA(sale) {
+  const txt = buildTicketText(sale);
+  const phone = (db.settings.phone || '').replace(/\D/g, '');
+  window.open(`https://wa.me/${phone || ''}?text=${encodeURIComponent(txt)}`, '_blank');
+}
+function reprintSale() { if (currentSale) { closeModal('sale-modal'); showReceipt(currentSale); } }
+
+// ══ HISTORIAL ══
+function renderHistory() {
+  const list = document.getElementById('hist-list');
+  const sales = [...db.sales].reverse();
+  if (!sales.length) {
+    list.innerHTML = `<div class="emp"><div class="ei">🧾</div><p>Sin ventas registradas</p></div>`;
+    return;
+  }
+  list.innerHTML = sales.map(s =>
+    `<div class="srec" onclick="viewSale('${s.id}')">
+      <div class="srh">
+        <span class="sid">#${s.number} · ${new Date(s.date).toLocaleString('es-DO',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</span>
+        <span class="sam">${s.currency||getCurr()}${fmt(s.total)}</span>
+      </div>
+      <div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap">
+        <span style="font-size:10px;color:var(--dim)">${escHtml(s.customer)}</span>
+        <span class="badge bg">${{cash:'💵 Efectivo',card:'💳 Tarjeta',transfer:'📱 Transfer',credit:'📝 Crédito'}[s.payment]||s.payment}</span>
+        <span style="font-size:10px;color:var(--dim)">${s.items.length} item(s)</span>
+      </div>
+    </div>`
+  ).join('');
+  // Stats del día
+  const today = new Date().toDateString();
+  const ts = db.sales.filter(s => new Date(s.date).toDateString() === today);
+  document.getElementById('st-sales').textContent = ts.length;
+  document.getElementById('st-total').textContent = `${getCurr()}${fmt(ts.reduce((s,x) => s + x.total, 0))}`;
+  document.getElementById('st-items').textContent = ts.reduce((s,x) => s + x.items.reduce((a,i) => a + i.qty, 0), 0);
+  const avg = ts.length ? ts.reduce((s,x) => s + x.total, 0) / ts.length : 0;
+  document.getElementById('st-avg').textContent = `${getCurr()}${fmt(avg)}`;
+}
+
+function viewSale(id) {
+  const s = db.sales.find(x => x.id === id);
+  if (!s) return;
+  currentSale = s;
+  document.getElementById('sale-det').innerHTML = `
+    <div style="text-align:center;margin-bottom:12px">
+      <div style="font-size:11px;color:var(--dim)">Venta #${s.number}</div>
+      <div style="font-size:30px;font-weight:700;font-family:'Rajdhani',sans-serif;color:var(--accent3)">${s.currency||getCurr()}${fmt(s.total)}</div>
+      <div style="font-size:10px;color:var(--dim)">${new Date(s.date).toLocaleString('es-DO')}</div>
+    </div>
+    <div class="div"></div>
+    ${s.items.map(i => `<div style="display:flex;justify-content:space-between;padding:4px 0;font-size:11px;border-bottom:1px solid rgba(255,255,255,.04)"><span>${i.emoji||'📦'} ${escHtml(i.name)} ×${i.qty}</span><span style="font-family:'Mono',monospace;color:var(--accent)">${s.currency||getCurr()}${fmt(i.price*i.qty)}</span></div>`).join('')}
+    <div class="div"></div>
+    <div style="display:flex;justify-content:space-between"><span style="color:var(--dim);font-size:12px">Total</span><span style="font-family:'Mono',monospace;font-size:18px;color:var(--accent3)">${s.currency||getCurr()}${fmt(s.total)}</span></div>`;
+  openModal('sale-modal');
+}
+
+function clearHistory() {
+  if (!confirm('¿Borrar todo el historial?')) return;
+  db.sales = []; saveDB(); renderHistory();
+  toast('Historial borrado', 'info');
+}
+
+// ══ EXPORTAR VENTAS ══
+function openExportModal() { openModal('export-modal'); }
+
+// Excel básico (XLSX usando escritura directa de XML — sin librerías externas)
+function exportExcel() {
+  closeModal('export-modal');
+  if (!db.sales.length) { toast('Sin ventas para exportar', 'er'); return; }
+
+  // Generar CSV primero (compatible con Excel)
+  const rows = [['#','Fecha','Cliente','Método','Subtotal','Descuento','ITBIS','Total','Items']];
+  db.sales.forEach(s => {
+    rows.push([
+      s.number,
+      new Date(s.date).toLocaleString('es-DO'),
+      s.customer,
+      { cash:'Efectivo', card:'Tarjeta', transfer:'Transferencia', credit:'Crédito' }[s.payment] || s.payment,
+      s.subtotal.toFixed(2),
+      s.discount.toFixed(2),
+      s.tax.toFixed(2),
+      s.total.toFixed(2),
+      s.items.map(i => `${i.name}(${i.qty})`).join('; ')
+    ]);
+  });
+
+  // BOM para que Excel detecte UTF-8
+  const bom = '\uFEFF';
+  const csv = bom + rows.map(r => r.map(c => `"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const fecha = new Date().toISOString().slice(0,10);
+  const fileName = `ventas-${fecha}.csv`;
+
+  if (window.AndroidBridge) {
+    const b64 = toBase64Utf8(csv);
+    const result = AndroidBridge.saveToDownloads(b64, fileName, 'text/csv');
+    if (result && result.startsWith('ok:')) { toast('✅ Excel guardado en Descargas', 'ok'); return; }
+    AndroidBridge.saveFileWithPicker(b64, 'text/csv', fileName);
+    window.onFileSaved = ok => { window.onFileSaved = null; toast(ok ? '✅ Guardado' : '❌ Error', ok ? 'ok' : 'er'); };
+  } else {
+    const blob = new Blob([csv], { type:'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = fileName;
+    document.body.appendChild(a); a.click();
+    document.body.removeChild(a); URL.revokeObjectURL(a.href);
+    toast('✅ Archivo CSV listo (abre con Excel)', 'ok');
+  }
+}
+
+function exportJSON() {
+  closeModal('export-modal');
+  const json = getBackupJSON();
+  const fecha = new Date().toISOString().slice(0,10);
+  const fileName = `artech-datos-${fecha}.json`;
+  if (window.AndroidBridge) {
+    const b64 = toBase64Utf8(json);
+    const result = AndroidBridge.saveToDownloads(b64, fileName, 'application/json');
+    if (result && result.startsWith('ok:')) { toast('✅ JSON guardado', 'ok'); return; }
+    AndroidBridge.saveFileWithPicker(b64, 'application/json', fileName);
+    window.onFileSaved = ok => { window.onFileSaved = null; toast(ok ? '✅ Guardado' : '❌ Error', ok ? 'ok' : 'er'); };
+  } else {
+    const blob = new Blob([json], { type:'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = fileName;
+    document.body.appendChild(a); a.click();
+    document.body.removeChild(a); URL.revokeObjectURL(a.href);
+    toast('✅ JSON exportado', 'ok');
+  }
+}
+
+function exportCSV() { exportExcel(); } // CSV y Excel son lo mismo aquí
+
+// ══ DB IMPORT/EXPORT ══
+function exportDB() { openBackupModal(false); }
+
+function importDB(e) {
+  const f = e.target.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = ev => {
+    try {
+      const d = JSON.parse(ev.target.result);
+      db = { ...db, ...d };
+      saveDB(); applySettings(); renderPosProducts(); renderInventory(); loadSettingsForm();
+      toast('Restaurado ✓', 'ok');
+    } catch(x) { toast('Error en archivo', 'er'); }
+  };
+  r.readAsText(f);
+  e.target.value = '';
+}
+
+function resetDB() {
+  openPinModal(() => {
+    if (!confirm('⚠️ ¿Borrar TODOS los datos? Esto NO se puede deshacer.')) return;
+    const auth = db.auth;
+    db = {
+      products: [], sales: [], heldCarts: [],
+      settings: { name:'MI TIENDA', phone:'', address:'', rnc:'', msg:'¡Gracias!', currency:'RD$', tax:0, logo:'' },
+      auth
+    };
+    cart = [];
+    saveDB(); applySettings(); renderPosProducts(); renderInventory(); renderCart(); loadSettingsForm();
+    toast('Reset completado', 'info');
+  });
+}
+
+// ══ REPORTES ══
+function renderReports() {
+  const now = new Date();
+  const wa = new Date(now - 7 * 864e5);
+  const ms = new Date(now.getFullYear(), now.getMonth(), 1);
+  const ws = db.sales.filter(s => new Date(s.date) >= wa);
+  const mos = db.sales.filter(s => new Date(s.date) >= ms);
+  document.getElementById('rep-week').textContent = `${getCurr()}${fmt(ws.reduce((s,x) => s + x.total, 0))}`;
+  document.getElementById('rep-month').textContent = `${getCurr()}${fmt(mos.reduce((s,x) => s + x.total, 0))}`;
+
+  const days = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(now - i * 864e5);
+    const ds = d.toDateString();
+    days.push({ l: d.toLocaleDateString('es-DO', { weekday:'short' }), v: db.sales.filter(s => new Date(s.date).toDateString() === ds).reduce((s,x) => s + x.total, 0) });
+  }
+  const mx = Math.max(...days.map(d => d.v), 1);
+  document.getElementById('wchart').innerHTML = days.map(d => `<div class="bar" style="height:${Math.max(3, (d.v/mx)*52)}px" title="${d.l}: ${getCurr()}${fmt(d.v)}"></div>`).join('');
+  document.getElementById('clbls').innerHTML = days.map(d => `<div>${d.l}</div>`).join('');
+
+  const pm = {};
+  db.sales.forEach(s => s.items.forEach(i => {
+    pm[i.id] = pm[i.id] || { name:i.name, emoji:i.emoji||'📦', qty:0, rev:0 };
+    pm[i.id].qty += i.qty; pm[i.id].rev += i.price * i.qty;
+  }));
+  const top = Object.values(pm).sort((a,b) => b.rev - a.rev).slice(0,5);
+  document.getElementById('top-prods').innerHTML = top.length
+    ? top.map((p,i) => `<div style="display:flex;align-items:center;gap:9px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.04)"><div style="font-size:16px;width:26px;text-align:center">${['🥇','🥈','🥉','4️⃣','5️⃣'][i]}</div><div style="flex:1"><div style="font-weight:700;font-size:11px">${p.emoji} ${escHtml(p.name)}</div><div style="font-size:9px;color:var(--dim)">${p.qty} uds.</div></div><div style="font-family:'Mono',monospace;color:var(--accent3);font-size:11px">${getCurr()}${fmt(p.rev)}</div></div>`).join('')
+    : `<div class="emp"><div class="ei">📊</div><p>Sin datos</p></div>`;
+
+  const pm2 = {};
+  db.sales.forEach(s => { pm2[s.payment] = (pm2[s.payment] || 0) + s.total; });
+  const pl = { cash:'💵 Efectivo', card:'💳 Tarjeta', transfer:'📱 Transferencia', credit:'📝 Crédito' };
+  document.getElementById('pay-stats').innerHTML = Object.entries(pm2).map(([k,v]) =>
+    `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.04)"><span style="font-size:12px">${pl[k]||k}</span><span style="font-family:'Mono',monospace;color:var(--accent);font-size:11px">${getCurr()}${fmt(v)}</span></div>`
+  ).join('') || `<div class="emp"><div class="ei">💳</div><p>Sin datos</p></div>`;
+}
+
+// ══ ESCÁNER (optimizado para rapidez) ══
+function openScannerModal() {
+  const barInp = document.getElementById('bar-inp');
+  if (barInp) { barInp.value = ''; barInp.focus(); }
+  openModal('scanner-modal');
+}
+
+function closeScanner() { closeModal('scanner-modal'); }
+
+async function startCamera() { toast("Usa el lector USB conectado", "info"); }
+function startPhotoMode() { toast("Usa el lector USB conectado", "info"); }
+function stopCamera() { /* camera removed - USB scanner only */ }
+function searchCode() {
+  const code = (document.getElementById('bar-inp').value || '').trim();
+  if (!code) { toast('Ingresa un código', 'er'); return; }
+  handleCode(code);
+}
+
+function handleCode(code) {
+  document.getElementById('bar-inp').value = code;
+  const p = db.products.find(x => x.barcode === code);
+  if (p) {
+    closeScanner();
+    addToCart(p.id);
+  } else {
+    toast(`Código "${code}" no encontrado`, 'er');
+    if (confirm(`Código: ${code}\n¿Crear nuevo producto con este código?`)) {
+      closeScanner();
+      openProductModal();
+      setTimeout(() => { const el = document.getElementById('p-bc'); if (el) el.value = code; }, 100);
+    }
+  }
+}
+
+// ══ SUSPENDIDAS ══
+function openHoldModal() { renderHolds(); openModal('hold-modal'); }
+
+function holdCart() {
+  if (!cart.length) { toast('Carrito vacío', 'er'); return; }
+  db.heldCarts.push({ id:uid(), date:Date.now(), items:[...cart] });
+  cart = []; renderCart(); calcTotals(); saveDB(); renderHolds();
+  toast('Carrito suspendido', 'info');
+}
+
+function renderHolds() {
+  const el = document.getElementById('hold-list');
+  if (!db.heldCarts.length) {
+    el.innerHTML = `<div class="emp"><div class="ei">⏸</div><p>Sin carritos suspendidos</p></div>`;
+    return;
+  }
+  el.innerHTML = db.heldCarts.map(h =>
+    `<div class="srec" style="display:flex;align-items:center;justify-content:space-between">
+      <div>
+        <div style="font-weight:700;font-size:12px">${h.items.length} items · ${new Date(h.date).toLocaleTimeString('es-DO',{hour:'2-digit',minute:'2-digit'})}</div>
+        <div style="font-size:10px;color:var(--dim)">${h.items.map(i => escHtml(i.name)).join(', ').slice(0,45)}</div>
+      </div>
+      <div style="display:flex;gap:5px">
+        <button class="btn bp sm" onclick="loadHold('${h.id}')">Cargar</button>
+        <button class="btn bd sm" onclick="delHold('${h.id}')">✕</button>
+      </div>
+    </div>`
+  ).join('');
+}
+
+function loadHold(id) {
+  const h = db.heldCarts.find(x => x.id === id);
+  if (!h) return;
+  if (cart.length && !confirm('¿Reemplazar carrito actual?')) return;
+  cart = [...h.items];
+  db.heldCarts = db.heldCarts.filter(x => x.id !== id);
+  saveDB(); renderCart(); calcTotals(); renderHolds(); closeModal('hold-modal');
+  toast('Carrito restaurado', 'ok');
+}
+
+function delHold(id) {
+  db.heldCarts = db.heldCarts.filter(x => x.id !== id);
+  saveDB(); renderHolds();
+}
+
+// ══ MODALES GENÉRICOS ══
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+  // scanner modal: no camera to stop
+}
+document.querySelectorAll('.mo').forEach(m => m.addEventListener('click', function(e) {
+  if (e.target === this) closeModal(this.id);
+}));
+
+// ══ DARK MODE ══
+function toggleDark() {
+  const dark = document.body.classList.toggle('dark');
+  document.getElementById('dark-btn').textContent = dark ? '☀️' : '🌙';
+  try { localStorage.setItem('artech-dark', dark ? '1' : '0'); } catch(e) {}
+}
+function initDark() {
+  try {
+    const d = localStorage.getItem('artech-dark');
+    if (d === '1') { document.body.classList.add('dark'); document.getElementById('dark-btn').textContent = '☀️'; }
+  } catch(e) {}
+}
+
+// ══ CLOCK ══
+function tickClock() {
+  const el = document.getElementById('clock');
+  if (el) el.textContent = new Date().toLocaleTimeString('es-DO', { hour12:false });
+}
+
+// ══ UTILIDADES ══
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+function fmt(n) { return (parseFloat(n) || 0).toFixed(2); }
+function getCurr() { return db.settings.currency || 'RD$'; }
+function escHtml(s) {
+  return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function toast(msg, type = 'info') {
+  const t = document.getElementById('toast');
+  const ic = { ok:'✅', er:'❌', info:'ℹ️' };
+  t.innerHTML = `${ic[type] || ''}${msg}`;
+  t.className = `toast show ${type}`;
+  clearTimeout(t._t);
+  t._t = setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// ══ SEED PRODUCTS (demo) ══
+function seedProducts() {
+  if (db.products.length) return;
+  [
+    { name:'Coca Cola 355ml', barcode:'7501055300439', category:'Bebidas', price:65, cost:45, stock:48, emoji:'🥤' },
+    { name:'Agua 500ml', barcode:'7501055360074', category:'Bebidas', price:35, cost:22, stock:60, emoji:'💧' },
+    { name:'Pan de Agua', barcode:'7501063440000', category:'Panadería', price:55, cost:35, stock:20, emoji:'🍞' },
+    { name:'Leche 1L', barcode:'7401000400014', category:'Lácteos', price:125, cost:90, stock:15, emoji:'🥛' },
+    { name:'Arroz 5Lbs', barcode:'7501111400001', category:'Granos', price:145, cost:110, stock:30, emoji:'🌾' },
+    { name:'Aceite 1L', barcode:'7501000600001', category:'Aceites', price:185, cost:140, stock:12, emoji:'🫙' },
+    { name:'Azúcar 2Lbs', barcode:'7501000700001', category:'Azúcar', price:85, cost:60, stock:25, emoji:'🍬' },
+    { name:'Jabón Palmolive', barcode:'7501054702040', category:'Limpieza', price:75, cost:50, stock:18, emoji:'🧼' },
+    { name:'Cerveza Presidente', barcode:'7401000100001', category:'Bebidas', price:85, cost:60, stock:40, emoji:'🍺' },
+    { name:'Snack Ruffles', barcode:'7501019551030', category:'Snacks', price:55, cost:35, stock:22, emoji:'🥔' },
+    { name:'Detergente Fab', barcode:'7501003205001', category:'Limpieza', price:195, cost:150, stock:8, emoji:'🧴' },
+    { name:'Huevos x12', barcode:'7501000800001', category:'Lácteos', price:155, cost:120, stock:14, emoji:'🥚' },
+  ].forEach(p => db.products.push({ ...p, id:uid(), minStock:5, image:'', notes:'', createdAt:Date.now(), updatedAt:Date.now() }));
+  saveDB();
+}
+
+// ══ INIT ══
+loadDB();
+initDark();
+seedProducts();
+tickClock();
+setInterval(tickClock, 1000);
+setInterval(() => { try { saveDB(); } catch(e) {} }, 120000);
+document.getElementById('ll-store').textContent = db.settings.name || 'Sistema de Ventas';
+if (db.settings.logo) {
+  document.getElementById('ll-icon').innerHTML = `<img src="${db.settings.logo}" style="width:100%;height:100%;object-fit:cover">`;
+}
+if (!checkAutoLogin()) {
+  // Mostrar pantalla de login
+}
+
+// ── Inicializar BT desde preferencias guardadas (Android) ──
+// Se llama aquí (puede que AndroidBridge no esté listo aún en el primer frame)
+window.onNativeReady = function(info) {
+  // info = {version:'4.0', platform:'android'}
+  initBTFromPrefs();
+};
+// Fallback: si la app ya cargó antes que onNativeReady (no debería, pero por seguridad)
+if (window.AndroidBridge) initBTFromPrefs();
+</script>
+
+<!-- USB SCAN INDICATOR -->
+<div id="usb-scan-indicator">⚡ Código escaneado</div>
+
+<script>
+// ══════════════════════════════════════════════════════════
+//  WINDOWS PWA ADDITIONS — AR-Tech POS Pro
+//  USB Scanner + USB Printer + Service Worker + License
+// ══════════════════════════════════════════════════════════
+
+// ── USB KEYBOARD SCANNER — calls existing handleCode() ──
+(function() {
+  let buf = '', timer = null;
+  document.addEventListener('keydown', function(e) {
+    const tag = (document.activeElement || {}).tagName;
+    const id  = (document.activeElement || {}).id || '';
+    // Let normal typing work in inputs EXCEPT bar-inp (that's the scanner input field)
+    if (tag === 'INPUT' && id !== 'bar-inp') return;
+    if (tag === 'TEXTAREA') return;
+    if (e.key === 'Enter') {
+      if (buf.length >= 3) {
+        const code = buf.trim();
+        buf = ''; clearTimeout(timer);
+        // Flash indicator
+        const ind = document.getElementById('usb-scan-indicator');
+        if (ind) { ind.textContent = '⚡ ' + code; ind.classList.add('show'); clearTimeout(ind._t); ind._t = setTimeout(() => ind.classList.remove('show'), 1500); }
+        // Use original handleCode — already handles addToCart + toast
+        handleCode(code);
+      }
+      buf = ''; return;
+    }
+    if (e.key.length === 1) {
+      buf += e.key;
+      clearTimeout(timer);
+      timer = setTimeout(() => { buf = ''; }, 300);
+    }
+  });
+})();
+
+
+
+// ── USB PRINTER (WebUSB API) ──
+let usbPrinterDevice = null;
+let usbPrinterInterface = null;
+let usbPrinterEndpoint = null;
+
+async function connectUSBPrinter() {
+  if (!navigator.usb) {
+    toast('WebUSB no disponible. Usa Chrome o Edge en Windows.', 'er');
+    return;
+  }
+  try {
+    const device = await navigator.usb.requestDevice({ filters: [] });
+    await device.open();
+    if (device.configuration === null) await device.selectConfiguration(1);
+    
+    // Buscar interfaz y endpoint de salida
+    let iface = null, ep = null;
+    for (const config of device.configurations) {
+      for (const i of config.interfaces) {
+        for (const alt of i.alternates) {
+          for (const e of alt.endpoints) {
+            if (e.direction === 'out') { iface = i; ep = e; break; }
+          }
+          if (ep) break;
+        }
+        if (ep) break;
+      }
+      if (ep) break;
+    }
+    if (!iface || !ep) { await device.close(); toast('No se encontró endpoint de impresora', 'er'); return; }
+    
+    await device.claimInterface(iface.interfaceNumber);
+    usbPrinterDevice = device;
+    usbPrinterInterface = iface.interfaceNumber;
+    usbPrinterEndpoint = ep.endpointNumber;
+    
+    updateUSBPrinterUI(true, device.productName || 'Impresora USB');
+    try { localStorage.setItem('artech-usb-printer', JSON.stringify({ name: device.productName || 'USB Printer' })); } catch(e) {}
+    toast('✅ Impresora USB conectada: ' + (device.productName || 'Printer'), 'ok');
+  } catch(e) {
+    if (!e.message.includes('No device selected') && !e.message.includes('cancelled')) {
+      toast('Error USB: ' + e.message, 'er');
+    }
+  }
+}
+
+async function printUSB(text) {
+  if (!usbPrinterDevice) { toast('Conecta una impresora USB primero', 'er'); return false; }
+  try {
+    const encoder = new TextEncoder();
+    // ESC/POS init + text + cut
+    const init = new Uint8Array([0x1B, 0x40]); // ESC @
+    const cut  = new Uint8Array([0x1D, 0x56, 0x42, 0x00]); // GS V B 0
+    const textData = encoder.encode(text + '\n\n\n');
+    const combined = new Uint8Array(init.length + textData.length + cut.length);
+    combined.set(init); combined.set(textData, init.length); combined.set(cut, init.length + textData.length);
+    await usbPrinterDevice.transferOut(usbPrinterEndpoint, combined);
+    toast('✅ Impreso por USB', 'ok');
+    return true;
+  } catch(e) {
+    toast('Error al imprimir USB: ' + e.message, 'er');
+    usbPrinterDevice = null; updateUSBPrinterUI(false);
+    return false;
+  }
+}
+
+function updateUSBPrinterUI(connected, name) {
+  const dot  = document.getElementById('usb-dot');
+  const txt  = document.getElementById('usb-txt');
+  const disc = document.getElementById('usb-disc-btn');
+  const conn = document.getElementById('usb-connect-btn');
+  const prow = document.getElementById('usb-paper-row');
+  if (dot) { dot.className = 'usb-status-dot' + (connected ? ' on' : ''); }
+  if (txt)  txt.textContent = connected ? ('🟢 ' + (name || 'Conectada')) : '⚪ No conectada';
+  if (disc) disc.style.display = connected ? 'inline-flex' : 'none';
+  if (conn) conn.textContent = connected ? '🔌 Reconectar' : '🔌 Conectar USB';
+  if (prow) prow.style.display = connected ? 'flex' : 'none';
+}
+
+async function disconnectUSB() {
+  if (usbPrinterDevice) { try { await usbPrinterDevice.close(); } catch(e) {} }
+  usbPrinterDevice = null; usbPrinterInterface = null; usbPrinterEndpoint = null;
+  updateUSBPrinterUI(false); toast('Impresora USB desconectada', 'info');
+}
+
+async function testPrintUSB() {
+  if (!usbPrinterDevice) { await connectUSBPrinter(); if (!usbPrinterDevice) return; }
+  const W = parseInt(document.getElementById('usb-pw')?.value || '32');
+  const line = '='.repeat(W);
+  const testText = line + '\n  PRUEBA DE IMPRESION USB\n  AR-Tech POS Pro\n' + line + '\n\nImpresora USB OK!\n\nFecha: ' + new Date().toLocaleString('es-DO') + '\n\n\n';
+  await printUSB(testText);
+}
+
+// printBT ya está corregida arriba para llamar webBTPrint directamente en navegador
+
+// ── WEB BLUETOOTH — Impresora Térmica (ESC/POS) ──
+let webBTDevice = null;
+let webBTServer = null;
+let webBTCharacteristic = null;
+let webBTConnected = false;
+
+// UUIDs comunes de impresoras térmicas BT (SPP / Serial Port Profile emulado sobre GATT)
+const BT_PRINTER_SERVICES = [
+  '000018f0-0000-1000-8000-00805f9b34fb', // común en XPrinter, POS58, GOOJPRT
+  '0000ff00-0000-1000-8000-00805f9b34fb', // común en impresoras chinas
+  '0000ffe0-0000-1000-8000-00805f9b34fb', // HM-10 style
+  'e7810a71-73ae-499d-8c15-faa9aef0c3f2', // Zebra
+  '00001101-0000-1000-8000-00805f9b34fb', // SPP classic (no GATT, no funciona en Web BT)
+];
+const BT_WRITE_CHARS = [
+  '000018f1-0000-1000-8000-00805f9b34fb',
+  '0000ff02-0000-1000-8000-00805f9b34fb',
+  '0000ffe1-0000-1000-8000-00805f9b34fb',
+  'bef8d6c9-9c21-4c9e-b632-bd58c1009f9f',
+];
+
+function updateWebBTUI(connected, name) {
+  const dot  = document.getElementById('bt-dot');
+  const txt  = document.getElementById('bt-txt');
+  const disc = document.getElementById('bt-disc-btn');
+  const btn  = document.getElementById('bt-print-btn');
+  if (dot) { dot.classList.remove('on'); if (connected) dot.classList.add('on'); }
+  if (txt)  txt.textContent = connected ? ('🟢 ' + (name || 'Impresora BT')) : '⚪ No conectada';
+  if (disc) disc.style.display = connected ? 'inline-flex' : 'none';
+  if (btn)  btn.textContent = connected ? '🖨️ BT' : '🖨️ BT';
+}
+
+async function connectWebBT() {
+  if (!navigator.bluetooth) {
+    toast('❌ Web Bluetooth requiere Chrome/Edge + HTTPS', 'er');
+    return false;
+  }
+  try {
+    toast('🔍 Buscando impresora Bluetooth…', 'info');
+    const device = await navigator.bluetooth.requestDevice({
+      acceptAllDevices: true,
+      optionalServices: BT_PRINTER_SERVICES
+    });
+    
+    device.addEventListener('gattserverdisconnected', () => {
+      webBTConnected = false;
+      webBTCharacteristic = null;
+      updateWebBTUI(false);
+      toast('⚠️ Impresora BT desconectada', 'info');
+    });
+    
+    toast('🔗 Conectando con ' + device.name + '…', 'info');
+    const server = await device.gatt.connect();
+    webBTDevice = device;
+    webBTServer = server;
+    
+    // Buscar característica de escritura compatible
+    let foundChar = null;
+    const services = await server.getPrimaryServices().catch(() => []);
+    
+    for (const svc of services) {
+      const chars = await svc.getCharacteristics().catch(() => []);
+      for (const ch of chars) {
+        if (ch.properties.writeWithoutResponse || ch.properties.write) {
+          foundChar = ch;
+          break;
+        }
+      }
+      if (foundChar) break;
+    }
+    
+    if (!foundChar) {
+      // Intentar con UUIDs específicos
+      for (const svcUUID of BT_PRINTER_SERVICES) {
+        try {
+          const svc = await server.getPrimaryService(svcUUID);
+          for (const charUUID of BT_WRITE_CHARS) {
+            try {
+              const ch = await svc.getCharacteristic(charUUID);
+              if (ch.properties.writeWithoutResponse || ch.properties.write) {
+                foundChar = ch; break;
+              }
+            } catch(e) {}
+          }
+          if (foundChar) break;
+        } catch(e) {}
+      }
+    }
+    
+    if (!foundChar) {
+      toast('⚠️ Impresora conectada. Canal no estándar — intenta imprimir igual.', 'info');
+    }
+    
+    webBTCharacteristic = foundChar;
+    webBTConnected = true;
+    updateWebBTUI(true, device.name);
+    toast('✅ BT conectado: ' + device.name, 'ok');
+    return true;
+  } catch(e) {
+    if (e.name !== 'NotFoundError' && !e.message.includes('cancelled')) {
+      toast('❌ BT Error: ' + e.message, 'er');
+    }
+    return false;
+  }
+}
+
+async function webBTPrint(text) {
+  // Conectar si no está conectado
+  if (!webBTConnected || !webBTDevice || !webBTDevice.gatt.connected) {
+    const ok = await connectWebBT();
+    if (!ok) return;
+  }
+  
+  try {
+    const encoder = new TextEncoder();
+    // ESC/POS: init + contenido + avance + corte
+    const ESC_INIT  = new Uint8Array([0x1B, 0x40]);
+    const ESC_CUT   = new Uint8Array([0x1D, 0x56, 0x42, 0x00]);
+    const ESC_FEED  = new Uint8Array([0x1B, 0x64, 0x04]); // feed 4 lines
+    const textBytes = encoder.encode(text);
+    
+    const full = new Uint8Array(ESC_INIT.length + textBytes.length + ESC_FEED.length + ESC_CUT.length);
+    let offset = 0;
+    full.set(ESC_INIT,  offset); offset += ESC_INIT.length;
+    full.set(textBytes, offset); offset += textBytes.length;
+    full.set(ESC_FEED,  offset); offset += ESC_FEED.length;
+    full.set(ESC_CUT,   offset);
+    
+    // Enviar en chunks de 20 bytes (límite BLE)
+    const CHUNK = 20;
+    if (webBTCharacteristic) {
+      for (let i = 0; i < full.length; i += CHUNK) {
+        const chunk = full.slice(i, i + CHUNK);
+        if (webBTCharacteristic.properties.writeWithoutResponse) {
+          await webBTCharacteristic.writeValueWithoutResponse(chunk);
+        } else {
+          await webBTCharacteristic.writeValue(chunk);
+        }
+        // Pequeña pausa entre chunks para no saturar el buffer BT
+        if (i + CHUNK < full.length) await new Promise(r => setTimeout(r, 20));
+      }
+      toast('✅ Ticket impreso por BT', 'ok');
+    } else {
+      toast('⚠️ Canal BT no estándar — verifica que salió el ticket', 'info');
+    }
+  } catch(e) {
+    webBTConnected = false;
+    toast('❌ Error al imprimir BT: ' + e.message, 'er');
+  }
+}
+
+async function disconnectWebBT() {
+  if (webBTDevice && webBTDevice.gatt.connected) {
+    webBTDevice.gatt.disconnect();
+  }
+  webBTConnected = false;
+  webBTCharacteristic = null;
+  updateWebBTUI(false);
+  toast('Impresora BT desconectada', 'info');
+}
+
+// Conectar BT desde el botón en Ajustes (reemplaza el Android picker)
+window.openBTPickerModal = function() {
+  connectWebBT();
+};
+window.disconnectBT = function() {
+  disconnectWebBT();
+};
+window.testPrint = function() {
+  const W = parseInt(document.getElementById('pw')?.value || '32');
+  const line = '='.repeat(W);
+  const test = line + '\n  PRUEBA IMPRESION BT\n  AR-Tech POS Pro v4.2\n' + line + '\n\nImpresora OK!\n\nFecha: ' + new Date().toLocaleString('es-DO') + '\n\n\n';
+  webBTPrint(test);
+};
+
+// ── SERVICE WORKER REGISTRATION ──
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  });
+}
+
+// ── PWA INSTALL PROMPT ──
+let deferredInstallPrompt = null;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  const btn = document.getElementById('install-pwa-btn');
+  if (btn) btn.style.display = 'inline-flex';
+});
+
+window.printUSBFromReceipt = async function() {
+  const txt = buildTicketText(currentSale);
+  if (!txt) { toast('Sin contenido', 'er'); return; }
+  if (!usbPrinterDevice) { await connectUSBPrinter(); if (!usbPrinterDevice) return; }
+  await printUSB(txt);
+};
+
+window.installPWA = function() {
+  if (!deferredInstallPrompt) { toast('Ya instalada o no disponible', 'info'); return; }
+  deferredInstallPrompt.prompt();
+  deferredInstallPrompt.userChoice.then(() => { deferredInstallPrompt = null; });
+};
+
+// ── TRIAL LICENSE SYSTEM (10 days) ──
+(function() {
+  const TRIAL_DAYS = 10;
+  const VALID_CODES = ["ARPOS-C054-C15C-3ACD", "ARPOS-357D-9E9E-6AE1", "ARPOS-F094-B71D-7204", "ARPOS-57FD-FF52-047F", "ARPOS-C640-1BC7-C4B3", "ARPOS-DD13-A0AE-FBB0", "ARPOS-D462-4F3D-28A8", "ARPOS-A277-9E9B-5BB2", "ARPOS-E5C7-863A-5B2A", "ARPOS-C574-C034-7924", "ARPOS-1EDC-E7B2-C7E4", "ARPOS-94A1-9D03-7E10"];
+  const LS_FIRST = 'artech-first-use';
+  const LS_LIC = 'artech-licensed';
+  
+  function checkLicense() {
+    if (localStorage.getItem(LS_LIC) === 'true') return; // licensed
+    
+    let first = localStorage.getItem(LS_FIRST);
+    if (!first) {
+      localStorage.setItem(LS_FIRST, Date.now().toString());
+      first = Date.now().toString();
+    }
+    
+    const days = (Date.now() - parseInt(first)) / 86400000;
+    const daysLeft = Math.max(0, Math.ceil(TRIAL_DAYS - days));
+    
+    if (days > TRIAL_DAYS) {
+      showLicenseOverlay(0);
+    } else if (daysLeft <= 3) {
+      // Warn when 3 days left
+      setTimeout(() => toast('⚠️ Trial: ' + daysLeft + ' día(s) restante(s)', 'info'), 2000);
+    }
+  }
+  
+  window.showLicenseOverlay = function(daysLeft) {
+    const ov = document.createElement('div');
+    ov.id = 'license-overlay';
+    ov.innerHTML = `
+      <div class="license-box">
+        <div style="font-size:48px;margin-bottom:8px">🔐</div>
+        <h2>AR-Tech POS Pro</h2>
+        <p>Tu período de prueba de <b>${TRIAL_DAYS} días</b> ha finalizado.<br>
+        Para continuar usando el sistema, solicita tu código de licencia.</p>
+        
+        <div class="license-emails">
+          📧 <b>artechsoft01@gmail.com</b><br>
+          📧 <b>amaurywallet@gmail.com</b>
+        </div>
+        
+        <div class="lic-btns">
+          <button class="btn bsu fw" onclick="licBackup()">💾 Hacer Backup</button>
+          <button class="btn bw fw" onclick="licContact()">📧 Solicitar Código</button>
+        </div>
+        
+        <input id="license-code-inp" placeholder="ARPOS-XXXX-XXXX-XXXX" maxlength="19"
+          oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9-]/g,'')">
+        <button class="btn bp fw" onclick="validateLicense()">🔓 Activar Licencia</button>
+        <div id="lic-msg" style="min-height:18px;font-size:12px;margin-top:6px;color:var(--danger)"></div>
+        <div id="lic-days-left">${daysLeft > 0 ? daysLeft + ' día(s) de prueba restantes' : 'Prueba expirada'}</div>
+      </div>`;
+    document.body.appendChild(ov);
+    // Block all interaction
+    ov.addEventListener('click', e => e.stopPropagation());
+    ov.addEventListener('keydown', e => e.stopPropagation());
+  };
+  
+  window.validateLicense = function() {
+    const code = document.getElementById('license-code-inp').value.trim().toUpperCase();
+    const msg = document.getElementById('lic-msg');
+    if (VALID_CODES.includes(code)) {
+      localStorage.setItem(LS_LIC, 'true');
+      const ov = document.getElementById('license-overlay');
+      if (ov) ov.style.transition = 'opacity 0.5s';
+      if (ov) ov.style.opacity = '0';
+      setTimeout(() => { if (ov) ov.remove(); toast('✅ Licencia activada. ¡Gracias!', 'ok'); }, 500);
+    } else {
+      if (msg) msg.textContent = '❌ Código incorrecto. Verifica y vuelve a intentar.';
+      const inp = document.getElementById('license-code-inp');
+      if (inp) { inp.style.borderColor = 'var(--danger)'; setTimeout(() => inp.style.borderColor = '', 1500); }
+    }
+  };
+  
+  window.licBackup = async function() {
+    try {
+      if (window.showSaveFilePicker) {
+        const data = JSON.stringify(window.db || {});
+        const handle = await window.showSaveFilePicker({
+          suggestedName: 'artech-backup-' + new Date().toISOString().slice(0,10) + '.json',
+          types: [{ description: 'JSON Backup', accept: { 'application/json': ['.json'] } }]
+        });
+        const writable = await handle.createWritable();
+        await writable.write(data);
+        await writable.close();
+        toast('✅ Backup guardado', 'ok');
+      } else {
+        const data = JSON.stringify(window.db || {});
+        const blob = new Blob([data], {type:'application/json'});
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'artech-backup-' + new Date().toISOString().slice(0,10) + '.json';
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        toast('✅ Backup descargado', 'ok');
+      }
+    } catch(e) { if (!e.message.includes('abort')) toast('Error: ' + e.message, 'er'); }
+  };
+  
+  window.licContact = function() {
+    const subject = encodeURIComponent('Solicitud de licencia AR-Tech POS Pro');
+    const body = encodeURIComponent('Hola,\n\nSolicito código de licencia para AR-Tech POS Pro.\n\nGracias.');
+    window.open('mailto:artechsoft01@gmail.com?subject=' + subject + '&body=' + body);
+  };
+  
+  // Run after app loads
+  window.addEventListener('load', () => setTimeout(checkLicense, 1500));
+})();
+
+// ── PROTECTION ──
+document.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('keydown', function(e) {
+  if (e.keyCode === 123) { e.preventDefault(); return false; }
+  if (e.ctrlKey && e.shiftKey && (e.keyCode === 73 || e.keyCode === 74)) { e.preventDefault(); return false; }
+  if (e.ctrlKey && e.keyCode === 85) { e.preventDefault(); return false; }
+});
+
+</script>
+</body>
+</html>
